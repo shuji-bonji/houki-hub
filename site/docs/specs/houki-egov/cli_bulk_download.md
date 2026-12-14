@@ -8,7 +8,7 @@ description: "houki-egov-mcp の cli_bulk_download（e-Gov の一括ダウンロ
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/cli_bulk_download/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.21.1** の `specs/current/cli_bulk_download/spec.md` から自動生成しました（仕様 ID 35 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.21.2** の `specs/current/cli_bulk_download/spec.md` から自動生成しました（仕様 ID 35 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 e-Gov の一括ダウンロードの zip を取得してローカル DB に取り込む
@@ -586,13 +586,13 @@ e-Gov の全件の zip（2026-12-14 JST）では、文のすぐ下の `Sup` が 
 ::: details 承認の履歴（8 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-12-14 | v0.21.1 | [一括ダウンロードの取り込みで、読みと傍点のルビを捨て、ルビの付く字を文の中の元の位置に置く（egov #124）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.21.1/20261214-ruby-in-fulltext/proposal.md) | [#125](https://github.com/shuji-bonji/houki-egov-mcp/pull/125) |
-| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
-| 2026-10-04 | v0.19.1 | [施行日の当日に配り直される版の状態を取り込む（egov #107）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.19.1/20261004-ingest-redistributed-revisions/proposal.md) | [#112](https://github.com/shuji-bonji/houki-egov-mcp/pull/112) |
-| 2026-10-03 | v0.19.0 | [段落だけの附則の表示と、数値の環境変数の検査（段階 5 DB と CLI の追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.19.0/20261003-db-cli-followup/proposal.md) | [#103](https://github.com/shuji-bonji/houki-egov-mcp/pull/103) |
-| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
-| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
-| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
+| 2026-12-14 | v0.21.1 | [一括ダウンロードの取り込みで、読みと傍点のルビを捨て、ルビの付く字を文の中の元の位置に置く（egov #124）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.21.1/20261214-ruby-in-fulltext/proposal.md) | [#125](https://github.com/shuji-bonji/houki-egov-mcp/pull/125) |
+| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
+| 2026-10-04 | v0.19.1 | [施行日の当日に配り直される版の状態を取り込む（egov #107）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.19.1/20261004-ingest-redistributed-revisions/proposal.md) | [#112](https://github.com/shuji-bonji/houki-egov-mcp/pull/112) |
+| 2026-10-03 | v0.19.0 | [段落だけの附則の表示と、数値の環境変数の検査（段階 5 DB と CLI の追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.19.0/20261003-db-cli-followup/proposal.md) | [#103](https://github.com/shuji-bonji/houki-egov-mcp/pull/103) |
+| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
+| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
+| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
 | 2026-09-28 | — | 初版 | [#50](https://github.com/shuji-bonji/houki-egov-mcp/pull/50) |
 :::
 
@@ -602,4 +602,4 @@ e-Gov の全件の zip（2026-12-14 JST）では、文のすぐ下の `Sup` が 
 
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
-- [元の仕様書（GitHub、v0.21.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/current/cli_bulk_download/spec.md)
+- [元の仕様書（GitHub、v0.21.2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/current/cli_bulk_download/spec.md)

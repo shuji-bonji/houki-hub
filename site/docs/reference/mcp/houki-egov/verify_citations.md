@@ -8,7 +8,7 @@ description: "houki-egov-mcp の verify_citations：LLM が組み立てた法令
 <!-- GENERATED FILE — 手で編集しない。説明と引数はサーバーの tools/list、呼び出し例は scripts/reference-examples/houki-egov/ja/verify_citations.md、利用者と得られる結果・扱わないこと・処理の流れ・仕様項目の一覧は specs/current/verify_citations/spec.md、使いどころは scripts/spec-pages/houki-egov/verify_citations.md から。 -->
 
 ::: info
-houki-egov-mcp **v0.21.1** の `tools/list` と `specs/current/verify_citations/spec.md` から自動生成しました（仕様 ID 48 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
+houki-egov-mcp **v0.21.2** の `tools/list` と `specs/current/verify_citations/spec.md` から自動生成しました（仕様 ID 48 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
 :::
 
 LLM が組み立てた法令の引用リストを、1 回の呼び出しでまとめて実在確認します。件ごとに found / not_found / ambiguous を返し、リストの中に存在しない引用が混ざっていてもツール全体はエラーにしません。found の件には正式名称・法令番号・条見出し・law_id・URL を付けます。確かめるのは「その条（指定があれば項・号）が e-Gov の法令にあるか」だけで、引用が主張を支えるかどうかは判定しません。略称は略称辞書で正式名称に直してから照合し、法令名は完全一致だけを採ります。条は本則の中で確かめ、附則の条は suppl_index で附則を指してください。
@@ -154,6 +154,7 @@ LLM が組み立てた法令の引用リストを、1 回の呼び出しでま�
 - 51 件以上の引用を 1 回で確かめること
 - 通達・判例など houki-egov の管轄外の文書の引用を確かめること（`OUT_OF_SCOPE` を返すだけ）
 - 件ごとに別の時点を指定すること（`at` は全件に同じ時点を使う）
+- 条の見出しにルビの読みと傍点を入れること（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)）
 
 ## 処理の流れ
 
@@ -276,4 +277,4 @@ flowchart TD
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [houki-egov-mcp のツール一覧](/reference/mcp/houki-egov/)
 - [verify_citations の仕様書ページ](/specs/houki-egov/verify_citations)
-- [元の仕様書（GitHub、v0.21.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/current/verify_citations/spec.md)
+- [元の仕様書（GitHub、v0.21.2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/current/verify_citations/spec.md)

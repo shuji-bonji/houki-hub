@@ -1,6 +1,6 @@
 ---
 title: "houki-egov-mcp の仕様"
-description: "houki-egov-mcp の全 20 機能の仕様の一覧（specs/current から自動生成）"
+description: "houki-egov-mcp の全 21 機能の仕様の一覧（specs/current から自動生成）"
 ---
 
 # houki-egov-mcp の仕様
@@ -8,7 +8,7 @@ description: "houki-egov-mcp の全 20 機能の仕様の一覧（specs/current 
 <!-- GENERATED FILE — 手で編集しない。houki-egov-mcp の specs/current/ から生成。 -->
 
 ::: info
-houki-egov-mcp **v0.21.1** の `specs/current/` から自動生成しました（20 機能・仕様 ID 562 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.21.2** の `specs/current/` から自動生成しました（21 機能・仕様 ID 564 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 houki-egov-mcp が何をするかを、機能ごとに 1 ページで説明します。全体の使い方は[解説](/mcp/houki-egov)に、引数の一覧は[リファレンス](/reference/mcp/houki-egov/)にあります。
@@ -41,6 +41,7 @@ MCP クライアント（Claude などの LLM）から呼ぶツールです。
 | 機能 | 内容 | 仕様 ID |
 |---|---|---|
 | [`common_errors`](/specs/houki-egov/common_errors) | 全ツールに共通するエラー応答の形と引数の検査、ツールの登録 | 33 |
+| [`common_law_text`](/specs/houki-egov/common_law_text) | e-Gov 法令 API から取った条文を文字列にするときの字の扱い | 2 |
 
 ## ローカル DB
 

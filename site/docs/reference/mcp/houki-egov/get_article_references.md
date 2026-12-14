@@ -8,7 +8,7 @@ description: "houki-egov-mcp の get_article_references：条文本文が引用�
 <!-- GENERATED FILE — 手で編集しない。説明と引数はサーバーの tools/list、呼び出し例は scripts/reference-examples/houki-egov/ja/get_article_references.md、利用者と得られる結果・扱わないこと・処理の流れ・仕様項目の一覧は specs/current/get_article_references/spec.md、使いどころは scripts/spec-pages/houki-egov/get_article_references.md から。 -->
 
 ::: info
-houki-egov-mcp **v0.21.1** の `tools/list` と `specs/current/get_article_references/spec.md` から自動生成しました（仕様 ID 52 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
+houki-egov-mcp **v0.21.2** の `tools/list` と `specs/current/get_article_references/spec.md` から自動生成しました（仕様 ID 52 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
 :::
 
 条文本文が引用している参照を取り出します。対象は本則の条だけです（附則の条の本文は get_law の suppl_index で読めます）。他法令の条（法令名と法令番号から law_id を解決）、同一法令内の条・項・号、本文の「附則第N条」（kind: "suppl"。どの附則の条かは特定しません）、「政令で定める」「財務省令で定める」の委任を返し、解決できた参照に get_law（条の無い他法令の参照には get_toc）の引数を next_actions で付けます。委任先は法令単位で、政令は施行令、省令・府令は施行規則を定めた命令の名前が委任の文言と合うときだけ付け、確かでないときは target_law: null にします。「前項」「同法」は解決しません。正規表現で取れた範囲だけを返し、網羅性は主張しません。
@@ -241,6 +241,7 @@ houki-egov-mcp **v0.21.1** の `tools/list` と `specs/current/get_article_refer
 - 逆方向の参照（この条を引用している他の条）を返すこと
 - 附則の中の条を対象にすること（本則の条だけ。附則の条は `get_law` の `suppl_index` で読む）
 - 本文の「附則第N条」が、どの附則の条かを特定すること（`kind: "suppl"`・`resolved: false` で返す）
+- 参照と委任を読み取る文に、ルビの読みと傍点を含めること（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)）
 
 ## 処理の流れ
 
@@ -334,4 +335,4 @@ flowchart TD
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [houki-egov-mcp のツール一覧](/reference/mcp/houki-egov/)
 - [get_article_references の仕様書ページ](/specs/houki-egov/get_article_references)
-- [元の仕様書（GitHub、v0.21.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/current/get_article_references/spec.md)
+- [元の仕様書（GitHub、v0.21.2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/current/get_article_references/spec.md)
