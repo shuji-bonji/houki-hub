@@ -8,12 +8,12 @@ description: "houki-egov-mcp の cli_bulk_download（e-Gov の一括ダウンロ
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/cli_bulk_download/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.21.0** の `specs/current/cli_bulk_download/spec.md` から自動生成しました（仕様 ID 33 件・2026-10-12）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.21.1** の `specs/current/cli_bulk_download/spec.md` から自動生成しました（仕様 ID 35 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 e-Gov の一括ダウンロードの zip を取得してローカル DB に取り込む
 
-最後に仕様が変わったのは v0.20.0 の「ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）」（2026-10-04 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+最後に仕様が変わったのは v0.21.1 の「一括ダウンロードの取り込みで、読みと傍点のルビを捨て、ルビの付く字を文の中の元の位置に置く（egov #124）」（2026-12-14 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
 
 ## 利用者と得られる結果
 
@@ -42,6 +42,9 @@ e-Gov の一括ダウンロードの zip を取得してローカル DB に取�
 - 法令の分類（カテゴリ）や改正法令の公布日を取り込むこと（CSV・XML から取らない）
 - 取り込み済みの法令のうち、zip に無くなったものを消すこと
 - `--bulk-download-by-date` で同期の状態（`last_sync_date` など）を進めること（[SPEC-EGOV-CLI-BULK-DOWNLOAD-018](#spec-egov-cli-bulk-download-018)。最新化は `--sync`）
+- 振り仮名（読み）と傍点を取り込むこと、読みで条を探すこと（[SPEC-EGOV-CLI-BULK-DOWNLOAD-034](#spec-egov-cli-bulk-download-034)。読みと傍点は捨てる）
+- 上付き・下付きの字、読みでも傍点でもないルビの字を、本体の字と見分けること（[SPEC-EGOV-CLI-BULK-DOWNLOAD-034](#spec-egov-cli-bulk-download-034)・035。印を付けずに並べるので、`一<Rt>三</Rt>` は `一三` になる）
+- 数式（ArithFormula）の中に文・一覧・表（Sentence・List・QuoteStruct）が入っているとき、その字を文の中の元の位置に置くこと（[SPEC-EGOV-CLI-BULK-DOWNLOAD-035](#spec-egov-cli-bulk-download-035) は、中が字・上付き・下付き・図だけの数式を扱う）
 
 ## 処理の流れ
 
@@ -497,6 +500,68 @@ v0.19.0（main `f3b7fc1`）の件数は、09-02 が `upserted: 26`、09-17 が `
 例: [SPEC-EGOV-CLI-BULK-DOWNLOAD-031](#spec-egov-cli-bulk-download-031) の表の「v0.19.0 の取り込み後の状態」の DB に、2026-10-02 以降の全件の zip（`…_20261001_…` が未施行の欄が空、`…_20270401_…` が `○`、`…_20260814_…` と `…_20260917_…` は入っていない）を取り込むと、`…_20261001_…` は 031 で `CurrentEnforced` に、`…_20260814_…` は 016 で `PreviousEnforced` に、`…_20260917_…` はこの規則で `PreviousEnforced` になり、4 版とも表の「この規則での状態」になる（全件の zip の中身はこの 1 法令については確かめていない。Issue の「全件 zip の配り方」からの推定）。
 :::
 
+<a id="spec-egov-cli-bulk-download-034"></a>
+
+### SPEC-EGOV-CLI-BULK-DOWNLOAD-034 読みと傍点のルビは取り込まず、ルビの付く字は文の中の元の位置に置く
+
+::: details 詳細
+XML の文の途中にルビ（`<Ruby>字<Rt>…</Rt></Ruby>`）があるとき、ルビの付く字（`Ruby` の中の、`Rt` の外の字）は、XML に書かれた位置のまま、前後の字とつなげて取り込む。1 つの文にルビが複数あっても、1 つの `Ruby` に `Rt` が複数あっても、それぞれ元の位置に置く。
+
+`Rt` の中身は、次の 2 つに分けて扱う。
+
+- **読みと傍点は取り込まない。** `Rt` の中身が、ひらがな（`ぁ`〜`ゖ`）・カタカナ（`ァ`〜`ヺ`）・長音（`ー`）・`ヽ`・`・` だけでできているとき。空の `Rt` も取り込まない
+- **それ以外は、上付きの字と同じに扱う。** `Rt` の中身に上の字以外が 1 つでもあるとき（化合物名の肩付きの数字、字の上の線など）は、その中身の全部を、`Rt` が書かれた位置（振られている字のすぐ後ろ）に、印を付けずに置く（[SPEC-EGOV-CLI-BULK-DOWNLOAD-035](#spec-egov-cli-bulk-download-035) の上付きの字と同じ）
+
+この規則は、条の見出し（`caption`）、条の本文（`body_raw` と、検索用にそろえた `body`）、編章節の見出しの並び（`chapter_path`）、法令名、制定文に同じように使う。取り込んだ法令は、ルビの付く字を含む語（例: `幇助`）で全文検索の索引から引け、読み（例: `ほう`）は条の先頭にも字の後ろにも入らない。
+
+例: 刑法（明治四十年法律第四十五号）の XML と、取り込んだ行（XML は 2026-12-14 JST に e-Gov 法令 API で確かめた）。
+
+| 条 | XML | `caption` | `body_raw`（その文） |
+| --- | --- | --- | --- |
+| 62 条 | `（<Ruby>幇<Rt>ほう</Rt></Ruby>助）`、`正犯を<Ruby>幇<Rt>ほう</Rt></Ruby>助した者は、従犯とする。` | `（幇助）` | `正犯を幇助した者は、従犯とする。` |
+| 21 条 | `未決<Ruby>勾<Rt>こう</Rt></Ruby>留の日数は、…` | `（未決勾留日数の本刑算入）` | `未決勾留の日数は、その全部又は一部を本刑に算入することができる。` |
+| 185 条 | 1 つの項に `<Ruby>賭<Rt>と</Rt></Ruby>博をした者は、…` と `…供する物を<Ruby>賭<Rt>か</Rt></Ruby>けたにとどまるときは、…` | `（賭博）` | `賭博をした者は、五十万円以下の罰金又は科料に処する。ただし、一時の娯楽に供する物を賭けたにとどまるときは、この限りでない。` |
+
+例: `Rt` の中身ごとの扱い（XML は 2026-12-14 JST に e-Gov の全件の zip で確かめた。括弧の中は法令ID）。
+
+| XML | 取り込んだ字 | `Rt` の扱い |
+| --- | --- | --- |
+| `<Ruby>と<Rt>ヽ</Rt></Ruby>畜場法`（`328M50000100044` の制定文） | `と畜場法` | 傍点。取り込まない |
+| `<Ruby>し<Rt>ヽ</Rt>よ<Rt>ヽ</Rt></Ruby>`（`341CO0000000245`） | `しよ` | 傍点。`Rt` が 2 つあっても同じ |
+| `<Ruby>砒<Rt>ひ</Rt>素</Ruby>`（`421M60001200001`） | `砒素` | 読み。`Rt` の後ろの字（`素`）も元の位置に置く |
+| `トリシクロ［三・三・<Ruby>一<Rt>三</Rt></Ruby>・<Ruby>一<Rt>七</Rt></Ruby>］デシ`（`336M50000100001`） | `トリシクロ［三・三・一三・一七］デシ` | 肩付きの数字。字のすぐ後ろに置く |
+| `〔六・三・〇・<Ruby>〇<Rt>三・七</Rt></Ruby>〕ウンデカニウム`（`336M50000100001`） | `〔六・三・〇・〇三・七〕ウンデカニウム` | 肩付きの数字（`・` を含むが、数字があるので読みでも傍点でもない） |
+| `Ｒｓ＝ｒｓ／<Ruby>ｒ<Rt>―</Rt></Ruby>ｓ`（`325CO0000000338`） | `Ｒｓ＝ｒｓ／ｒ―ｓ` | 字の上の線。字のすぐ後ろに置く |
+
+e-Gov の全件の zip（2026-12-14 JST）の `Rt` は 25,419 個で、読みが 21,205、傍点が 4,095、それ以外が 119（6 法令）だった。
+
+v0.21.0 までは、`Rt` の中身と字が条の見出し・本文の先頭に移り、字のあった位置から抜けていた（62 条の `caption` が `ほう幇（助）`、`body_raw` が `ほう幇正犯を助した者は、従犯とする。`。#124）。v0.21.0 までに作った DB は、0.21.1 以降で `--bulk-download-everything` をやり直すと全件が入れ直され、この規則の形になる（[SPEC-EGOV-CLI-BULK-DOWNLOAD-014](#spec-egov-cli-bulk-download-014)）。`--sync` と `--bulk-download-by-date` は、差分の zip に入っている法令だけを入れ直す。
+:::
+
+<a id="spec-egov-cli-bulk-download-035"></a>
+
+### SPEC-EGOV-CLI-BULK-DOWNLOAD-035 文の途中の上付き・下付き・傍線・数式の字は、文の中の元の位置に置く
+
+::: details 詳細
+XML の文の途中に上付き（`<Sup>`）・下付き（`<Sub>`）・傍線（`<Line>`）があるとき、その中の字は捨てず、XML に書かれた位置のまま、前後の字とつなげて取り込む。上付き・下付き・傍線であることを示す印は付けない。
+
+文（`<Sentence>`）のすぐ下にある数式（`<ArithFormula>`）は、中が字・上付き・下付き・図（`<Fig>`）だけのとき、その字（上付き・下付きの字を含む）を、数式が書かれた位置のまま、前後の字とつなげて取り込む。数式の前後の空白と改行は入れない。図は字にしない。数式であることを示す印は付けない。
+
+使う場所は [SPEC-EGOV-CLI-BULK-DOWNLOAD-034](#spec-egov-cli-bulk-download-034) と同じ（条の見出し・条の本文・編章節の見出しの並び・法令名・制定文）。号の番号の欄（`ItemTitle` など）の上付き・下付きも同じ。
+
+例: e-Gov の XML と、取り込んだ文（XML は 2026-12-14 JST に e-Gov の全件の zip で確かめた。括弧の中は法令ID と条）。
+
+| XML | `body_raw`（その文） |
+| --- | --- |
+| `「ｋＨｚ」とは、キロ（<ArithFormula>１０<Sup>３</Sup></ArithFormula>）ヘルツをいう。`（`325M50080000014` 2 条） | `「ｋＨｚ」とは、キロ（１０３）ヘルツをいう。` |
+| `モード<ArithFormula>Ａ／Ｃ／Ｓ</ArithFormula>一括の質問信号等の送信回数は、毎秒二五〇回以下`（`325M50080000018` 45 条の 12 の 6） | `モードＡ／Ｃ／Ｓ一括の質問信号等の送信回数は、毎秒二五〇回以下` |
+| `Ｐ<Sub>１</Sub>点はＡの垂直上方の点で、Ｐ<Sub>２</Sub>点はＢの垂直上方の点で、…`（`327M50000800056`） | `Ｐ１点はＡの垂直上方の点で、Ｐ２点はＢの垂直上方の点で、…` |
+
+例: `<Sentence>面積は十<Sup>2</Sup>メートルで<Sub>a</Sub>とし<Line Style="solid">傍線</Line>とする</Sentence>` は `面積は十2メートルでaとし傍線とする` になる（説明のために作った XML）。v0.21.0 までは `2a傍線面積は十メートルでとしとする` になっていた。
+
+e-Gov の全件の zip（2026-12-14 JST）では、文のすぐ下の `Sup` が 25,169 か所、`Sub` が 6,749 か所、字を持つ `ArithFormula` が 56,662 か所（うち文の先頭でない位置が 835 か所）あった。`Line` は 1 か所で、中に字は無い。数式の中に文・一覧・表（`Sentence`・`List`・`QuoteStruct`）が入っているものは、この規則の外（「できないこと」）。
+:::
+
 ## 実装する人に向けた情報
 
 ここから下は、この機能を実装する人と、仕様の変更を追う人に向けた節です。使い方を知りたいだけなら、読まなくて構いません。
@@ -518,15 +583,16 @@ v0.19.0（main `f3b7fc1`）の件数は、09-02 が `upserted: 26`、09-17 が `
 
 この機能の仕様が、いつ、どの変更で承認されたかを新しい順に並べています。各リポジトリの `npx spec-ids history cli_bulk_download` と同じ内容です。変更の名前から、変更の理由と前後の振る舞いを書いた文書（GitHub）を開けます。
 
-::: details 承認の履歴（7 件）
+::: details 承認の履歴（8 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.0/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
-| 2026-10-04 | v0.19.1 | [施行日の当日に配り直される版の状態を取り込む（egov #107）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.0/specs/releases/v0.19.1/20261004-ingest-redistributed-revisions/proposal.md) | [#112](https://github.com/shuji-bonji/houki-egov-mcp/pull/112) |
-| 2026-10-03 | v0.19.0 | [段落だけの附則の表示と、数値の環境変数の検査（段階 5 DB と CLI の追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.0/specs/releases/v0.19.0/20261003-db-cli-followup/proposal.md) | [#103](https://github.com/shuji-bonji/houki-egov-mcp/pull/103) |
-| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.0/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
-| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.0/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
-| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.0/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
+| 2026-12-14 | v0.21.1 | [一括ダウンロードの取り込みで、読みと傍点のルビを捨て、ルビの付く字を文の中の元の位置に置く（egov #124）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.21.1/20261214-ruby-in-fulltext/proposal.md) | [#125](https://github.com/shuji-bonji/houki-egov-mcp/pull/125) |
+| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
+| 2026-10-04 | v0.19.1 | [施行日の当日に配り直される版の状態を取り込む（egov #107）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.19.1/20261004-ingest-redistributed-revisions/proposal.md) | [#112](https://github.com/shuji-bonji/houki-egov-mcp/pull/112) |
+| 2026-10-03 | v0.19.0 | [段落だけの附則の表示と、数値の環境変数の検査（段階 5 DB と CLI の追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.19.0/20261003-db-cli-followup/proposal.md) | [#103](https://github.com/shuji-bonji/houki-egov-mcp/pull/103) |
+| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
+| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
+| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
 | 2026-09-28 | — | 初版 | [#50](https://github.com/shuji-bonji/houki-egov-mcp/pull/50) |
 :::
 
@@ -536,4 +602,4 @@ v0.19.0（main `f3b7fc1`）の件数は、09-02 が `upserted: 26`、09-17 が `
 
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
-- [元の仕様書（GitHub、v0.21.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.0/specs/current/cli_bulk_download/spec.md)
+- [元の仕様書（GitHub、v0.21.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.1/specs/current/cli_bulk_download/spec.md)

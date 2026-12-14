@@ -6,7 +6,7 @@
     "layer = 役割 / form = 配布形態（誰が起動するか）/ status = released・planned・concept。",
     "planned / concept は名前と束ねる単位を予約しているだけで、ディレクトリも npm も無い。"
   ],
-  "generatedAt": "2026-10-14T07:28:41.341Z",
+  "generatedAt": "2026-12-14T05:33:24.338Z",
   "generatedBy": "scripts/generate-stack.mjs",
   "npmScope": "@shuji-bonji",
   "repos": [
@@ -19,16 +19,16 @@
       "status": "released",
       "public": true,
       "note": "e-Gov 法令 API v2。法律・政令・省令の本文・目次・改正履歴 + ローカル SQLite FTS5 全文検索 + 章・節単位の範囲取得 + 添付ファイル（別表・様式の図）と xml / docx の本文ファイル。14 tools",
-      "published": "0.21.0",
+      "published": "0.21.1",
       "local": {
-        "version": "0.21.0",
-        "tag": "v0.21.0",
+        "version": "0.21.1",
+        "tag": "v0.21.1",
         "dirty": false,
         "unpushedCommits": 0
       },
       "consistency": {
         "status": "match",
-        "detail": "0.21.0"
+        "detail": "0.21.1"
       }
     },
     {

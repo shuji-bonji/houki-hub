@@ -8,7 +8,7 @@ description: "houki-egov-mcp の全 20 機能の仕様の一覧（specs/current 
 <!-- GENERATED FILE — 手で編集しない。houki-egov-mcp の specs/current/ から生成。 -->
 
 ::: info
-houki-egov-mcp **v0.21.0** の `specs/current/` から自動生成しました（20 機能・仕様 ID 560 件・2026-10-12）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.21.1** の `specs/current/` から自動生成しました（20 機能・仕様 ID 562 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 houki-egov-mcp が何をするかを、機能ごとに 1 ページで説明します。全体の使い方は[解説](/mcp/houki-egov)に、引数の一覧は[リファレンス](/reference/mcp/houki-egov/)にあります。
@@ -56,7 +56,7 @@ MCP クライアント（Claude などの LLM）から呼ぶツールです。
 
 | 機能 | 内容 | 仕様 ID |
 |---|---|---|
-| [`cli_bulk_download`](/specs/houki-egov/cli_bulk_download) | e-Gov の一括ダウンロードの zip を取得してローカル DB に取り込む | 33 |
+| [`cli_bulk_download`](/specs/houki-egov/cli_bulk_download) | e-Gov の一括ダウンロードの zip を取得してローカル DB に取り込む | 35 |
 | [`cli_entry`](/specs/houki-egov/cli_entry) | `houki-egov-mcp` コマンドの起動と引数の振り分け | 12 |
 | [`cli_status`](/specs/houki-egov/cli_status) | ローカル DB の同期の状態と件数を表示する | 14 |
 | [`cli_sync`](/specs/houki-egov/cli_sync) | 全件取り込み済みのローカル DB を日次差分で最新化する | 21 |
