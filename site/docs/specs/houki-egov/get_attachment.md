@@ -15,7 +15,7 @@ houki-egov-mcp **v0.21.2** の `specs/current/get_attachment/spec.md` から自�
 
 使いどころ・引数・実測の呼び出し例は、[ツールのページ](/reference/mcp/houki-egov/get_attachment)にあります。
 
-最後に仕様が変わったのは v0.18.0 の「法令名・条・委任先を、確かなときだけ 1 つに決める（段階 5 法令の引き当て）」（2026-10-03 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+最後に仕様が変わったのは v0.21.2 の「`common_law_text` の 001 に、添付の置き場所と、参照の読み取りで直った範囲を書く（egov #127 の続き）」（2026-12-14 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
 
 ## 利用者と得られる結果
 
@@ -46,6 +46,7 @@ houki-egov-mcp **v0.21.2** の `specs/current/get_attachment/spec.md` から自�
 - 保存したファイルを消すこと
 - pdf の本文を読むこと（pdf-reader-mcp に `url` か `saved.path` を渡す）
 - 添付ファイルの一覧を返すこと（`list_attachments`）
+- `location` の題と関係条文に、ルビの読みと傍点を入れること（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)）
 
 ## 処理の流れ
 
@@ -439,9 +440,10 @@ pdf のファイルを `save: true` で保存したときは、`content_type` �
 
 この機能の仕様が、いつ、どの変更で承認されたかを新しい順に並べています。各リポジトリの `npx spec-ids history get_attachment` と同じ内容です。変更の名前から、変更の理由と前後の振る舞いを書いた文書（GitHub）を開けます。
 
-::: details 承認の履歴（8 件）
+::: details 承認の履歴（9 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
+| 2026-12-14 | v0.21.2 | [`common_law_text` の 001 に、添付の置き場所と、参照の読み取りで直った範囲を書く（egov #127 の続き）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.21.2/20261214-law-text-attachments/proposal.md) | [#130](https://github.com/shuji-bonji/houki-egov-mcp/pull/130) |
 | 2026-10-03 | v0.18.0 | [法令名・条・委任先を、確かなときだけ 1 つに決める（段階 5 法令の引き当て）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.18.0/20261003-law-resolution/proposal.md) | [#95](https://github.com/shuji-bonji/houki-egov-mcp/pull/95) |
 | 2026-10-03 | v0.17.0 | [値の無いフィールドを null にし、meta の時点を常に返す（T4 応答の形）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.17.0/20261003-t4-response-shape/proposal.md) | [#91](https://github.com/shuji-bonji/houki-egov-mcp/pull/91) |
 | 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |

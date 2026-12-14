@@ -154,6 +154,7 @@ houki-egov-mcp **v0.21.2** の `tools/list` と `specs/current/list_attachments/
 - pdf の添付の本文を読むこと（pdf-reader-mcp の `read_url` に `url` を渡す）
 - 図の中身（別表の表の値など）をテキストにすること
 - 複数の時点の添付の一覧を比べること（時点ごとに `at` を変えて呼ぶ）
+- `location` の題と関係条文に、ルビの読みと傍点を入れること（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)）
 
 ## 処理の流れ
 

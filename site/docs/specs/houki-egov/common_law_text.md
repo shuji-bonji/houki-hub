@@ -13,11 +13,13 @@ houki-egov-mcp **v0.21.2** の `specs/current/common_law_text/spec.md` から自
 
 e-Gov 法令 API から取った条文を文字列にするときの字の扱い
 
+最後に仕様が変わったのは v0.21.2 の「`common_law_text` の 001 に、添付の置き場所と、参照の読み取りで直った範囲を書く（egov #127 の続き）」（2026-12-14 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+
 ## 利用者と得られる結果
 
 この機能の利用者と、利用者が渡すもの・得られる結果を示します。
 
-- 利用者: MCP クライアント（LLM エージェント）。`get_law`・`get_law_range`・`get_toc`・`verify_citations`・`get_article_references`・`get_related_laws` の応答を読む
+- 利用者: MCP クライアント（LLM エージェント）。`get_law`・`get_law_range`・`get_toc`・`verify_citations`・`list_attachments`・`get_attachment`・`get_article_references` の応答を読む
 
 ## 扱わないこと
 
@@ -50,7 +52,8 @@ e-Gov 法令 API から取った条文にルビ（`Ruby` の中の `Rt`）があ
 | `get_law_range` | `markdown`、`articles[].caption`、`range.titles` |
 | `get_toc` | `markdown`、`toc[].title`（下の階層も）、`suppl_provisions[]` の見出しと条の見出し |
 | `verify_citations` | `results[].article.caption` |
-| `get_article_references`・`get_related_laws` | 参照と委任を読み取る元の文（読みと傍点を除いた文から読み取る） |
+| `list_attachments`・`get_attachment` | `location.title`・`location.related_article`（別表・様式・別図の題と関係条文。条の中の図では条名と条の見出し） |
+| `get_article_references` | 参照と委任を読み取る元の文（読みと傍点を除いた文から読み取る） |
 
 例: e-Gov 法令 API の応答と、返す文字列（2026-12-14 JST に確かめた応答の形）。
 
@@ -60,6 +63,8 @@ e-Gov 法令 API から取った条文にルビ（`Ruby` の中の `Rt`）があ
 | `get_law_range { law_name: "刑法", path: "Part1/Chapter11" }` | 同じ | `articles[2].caption` が `（幇助）` |
 | `get_toc { law_name: "住宅の品質確保の促進等に関する法律", depth: 1 }` | `第七章　<Ruby>瑕疵<Rt>かし</Rt></Ruby>担保責任` | `toc[6].title` が `第七章　瑕疵担保責任` |
 | `verify_citations { citations: [{ law_name: "刑法", article: "62" }] }` | 同じ | `results[0].article.caption` が `（幇助）` |
+| `list_attachments { law_name: "泡消火薬剤の技術上の規格を定める省令" }` | `標準発<Ruby>泡<Rt>ぽう</Rt></Ruby>ノズル（第１２条関係）` | `attachments[0].location.related_article` が `標準発泡ノズル（第１２条関係）` |
+| `get_article_references { law_name: "防災庁設置法", article: "4", paragraph: 2 }` | `激<Ruby>甚<Rt>じん</Rt></Ruby>災害に対処するための特別の財政援助等に関する法律（昭和三十七年法律第百五十号）第二条第一項` | `kind: "external"`・`law_id: "337AC0000000150"`・`article: "2"`・`paragraph: 1`・`resolved: true` の参照 1 件 |
 
 例: `Rt` の中身ごとの扱い。
 
@@ -69,7 +74,7 @@ e-Gov 法令 API から取った条文にルビ（`Ruby` の中の `Rt`）があ
 | `<Ruby>砒<Rt>ひ</Rt>素</Ruby>` | `砒素` |
 | `トリシクロ［三・三・<Ruby>一<Rt>三</Rt></Ruby>・<Ruby>一<Rt>七</Rt></Ruby>］デシ` | `トリシクロ［三・三・一三・一七］デシ` |
 
-v0.21.1 までは、`Rt` の中身をすべて字のすぐ後ろに入れていた（`（幇ほう助）`、`正犯を幇ほう助した者は、従犯とする。`、`第七章　瑕疵かし担保責任`。#127）。
+v0.21.1 までは、`Rt` の中身をすべて字のすぐ後ろに入れていた（`（幇ほう助）`、`正犯を幇ほう助した者は、従犯とする。`、`第七章　瑕疵かし担保責任`。#127）。`get_article_references` は、法令名にルビのある法令を法令名と法令番号で引用している文で、法令名が読みのために一致せず、法令番号の `第百五十号` と後ろの条を同じ法令の中の参照（`kind: "internal"`）として返していた（e-Gov の全件の zip（2026-12-14 JST）の本則で 84 段落、80 法令。参照先は激甚災害法とその施行令、へき地教育振興法など 6 法令）。
 :::
 
 <a id="spec-egov-common-law-text-002"></a>
@@ -90,9 +95,10 @@ v0.21.1 までは、`Rt` の中身をすべて字のすぐ後ろに入れてい�
 
 この機能の仕様が、いつ、どの変更で承認されたかを新しい順に並べています。各リポジトリの `npx spec-ids history common_law_text` と同じ内容です。変更の名前から、変更の理由と前後の振る舞いを書いた文書（GitHub）を開けます。
 
-::: details 承認の履歴（1 件）
+::: details 承認の履歴（2 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
+| 2026-12-14 | v0.21.2 | [`common_law_text` の 001 に、添付の置き場所と、参照の読み取りで直った範囲を書く（egov #127 の続き）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.21.2/20261214-law-text-attachments/proposal.md) | [#130](https://github.com/shuji-bonji/houki-egov-mcp/pull/130) |
 | 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）（この機能を新設）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
 :::
 
