@@ -8,7 +8,7 @@ description: "houki-nta-mcp の nta_get_tsutatsu：基本通達の本文を取�
 <!-- GENERATED FILE — 手で編集しない。説明と引数はサーバーの tools/list、呼び出し例は scripts/reference-examples/houki-nta/ja/nta_get_tsutatsu.md、利用者と得られる結果・扱わないこと・処理の流れ・仕様項目の一覧は specs/current/nta_get_tsutatsu/spec.md、使いどころは scripts/spec-pages/houki-nta/nta_get_tsutatsu.md から。 -->
 
 ::: info
-houki-nta-mcp **v0.27.1** の `tools/list` と `specs/current/nta_get_tsutatsu/spec.md` から自動生成しました（仕様 ID 19 件・2026-10-12）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
+houki-nta-mcp **v0.28.0** の `tools/list` と `specs/current/nta_get_tsutatsu/spec.md` から自動生成しました（仕様 ID 19 件・2026-12-15）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
 :::
 
 基本通達の本文を取得する。略称（消基通・所基通・法基通・相基通）対応、条項指定可能。DB に条項があれば DB から返す。無ければ、bulk download（`--bulk-download-all`）済みの通達はエラー ARTICLE_NOT_FOUND、それ以外は国税庁サイトの目次から候補ページを選んで取る（1 回の呼び出しで 10 ページまで。取ったページは DB に書き戻す）。応答に解釈の対象になる法律（base_laws）を付け、next_actions で houki-egov-mcp の get_law を案内する。
@@ -193,4 +193,4 @@ flowchart TD
 - [houki-nta-mcp の解説](/mcp/houki-nta)
 - [houki-nta-mcp のツール一覧](/reference/mcp/houki-nta/)
 - [nta_get_tsutatsu の仕様書ページ](/specs/houki-nta/nta_get_tsutatsu)
-- [元の仕様書（GitHub、v0.27.1）](https://github.com/shuji-bonji/houki-nta-mcp/blob/v0.27.1/specs/current/nta_get_tsutatsu/spec.md)
+- [元の仕様書（GitHub、v0.28.0）](https://github.com/shuji-bonji/houki-nta-mcp/blob/v0.28.0/specs/current/nta_get_tsutatsu/spec.md)

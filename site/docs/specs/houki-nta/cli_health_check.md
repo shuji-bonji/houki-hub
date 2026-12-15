@@ -8,7 +8,7 @@ description: "houki-nta-mcp の cli_health_check（国税庁サイトの代表�
 <!-- GENERATED FILE — 手で編集しない。本文は houki-nta-mcp の specs/current/cli_health_check/spec.md の写し。 -->
 
 ::: info
-houki-nta-mcp **v0.27.1** の `specs/current/cli_health_check/spec.md` から自動生成しました（仕様 ID 7 件・2026-10-12）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-nta-mcp **v0.28.0** の `specs/current/cli_health_check/spec.md` から自動生成しました（仕様 ID 7 件・2026-12-15）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 国税庁サイトの代表ページの確認と、基準（baseline）との比較
@@ -175,11 +175,12 @@ bulk download が終わったときの記録は、その種別の baseline フ�
 
 この機能の仕様が、いつ、どの変更で承認されたかを新しい順に並べています。各リポジトリの `npx spec-ids history cli_health_check` と同じ内容です。変更の名前から、変更の理由と前後の振る舞いを書いた文書（GitHub）を開けます。
 
-::: details 承認の履歴（3 件）
+::: details 承認の履歴（4 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-10-04 | v0.24.0 | [ローカル DB の版の扱い・作る入口・doc_type の制約・タックスアンサーの索引の保存と、CLI の引数の検査（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-nta-mcp/blob/v0.27.1/specs/releases/v0.24.0/20261003-db-cli/proposal.md) | [#135](https://github.com/shuji-bonji/houki-nta-mcp/pull/135) |
-| 2026-09-30 | v0.22.0 | [CLI・DB の初版の「未決」のうち判断が要る 12 件を Issue に移す（#75 の続き）](https://github.com/shuji-bonji/houki-nta-mcp/blob/v0.27.1/specs/releases/v0.22.0/20260930-cli-db-undecided-to-issues/proposal.md) | [#114](https://github.com/shuji-bonji/houki-nta-mcp/pull/114) |
+| 2026-12-15 | 次の版（未公開） | [Canary の取得が国税庁サイトの配信網（CloudFront）に拒否されたとき、サイトの変化と分けて扱う（nta #167）](https://github.com/shuji-bonji/houki-nta-mcp/blob/main/specs/changes/20261215-canary-cdn-blocked/proposal.md) | [#168](https://github.com/shuji-bonji/houki-nta-mcp/pull/168) |
+| 2026-10-04 | v0.24.0 | [ローカル DB の版の扱い・作る入口・doc_type の制約・タックスアンサーの索引の保存と、CLI の引数の検査（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-nta-mcp/blob/v0.28.0/specs/releases/v0.24.0/20261003-db-cli/proposal.md) | [#135](https://github.com/shuji-bonji/houki-nta-mcp/pull/135) |
+| 2026-09-30 | v0.22.0 | [CLI・DB の初版の「未決」のうち判断が要る 12 件を Issue に移す（#75 の続き）](https://github.com/shuji-bonji/houki-nta-mcp/blob/v0.28.0/specs/releases/v0.22.0/20260930-cli-db-undecided-to-issues/proposal.md) | [#114](https://github.com/shuji-bonji/houki-nta-mcp/pull/114) |
 | 2026-09-29 | — | 初版 | [#103](https://github.com/shuji-bonji/houki-nta-mcp/pull/103) |
 :::
 
@@ -189,4 +190,4 @@ bulk download が終わったときの記録は、その種別の baseline フ�
 
 - [houki-nta-mcp の仕様の一覧](/specs/houki-nta/)
 - [houki-nta-mcp の解説](/mcp/houki-nta)
-- [元の仕様書（GitHub、v0.27.1）](https://github.com/shuji-bonji/houki-nta-mcp/blob/v0.27.1/specs/current/cli_health_check/spec.md)
+- [元の仕様書（GitHub、v0.28.0）](https://github.com/shuji-bonji/houki-nta-mcp/blob/v0.28.0/specs/current/cli_health_check/spec.md)
