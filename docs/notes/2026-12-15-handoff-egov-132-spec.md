@@ -18,7 +18,7 @@ houki-egov-mcp の手元のブランチ（3 本とも main `d31ed1f` から切�
 
 | ブランチ | コミット | 内容 | 誰の作業か |
 | --- | --- | --- | --- |
-| `spec/20261214-ingest-preamble-appendix` | `056dd41` | #132 の取り込みと検索、#133 の仕様の差分の草案 | この引き継ぎの対象 |
+| `spec/20261214-ingest-preamble-appendix` | `b8501c2`（2026-12-16 JST に `056dd41` の上へ 1 コミット） | #132 の取り込みと検索、#133 の仕様の差分の草案 | この引き継ぎの対象 |
 | `spec/20261214-read-preamble-suppl-appendix` | `42fe2fa` | #132 の取得のツールの仕様の差分の草案 | この引き継ぎの対象 |
 | `chore/sync-version` | `f663c4b` | `npm version` で `server.json` と `plugin.json` の版もそろえる仕組み | **別の会話の作業**（houki-nta-mcp #167 の版上げで起きたずれの再発防止） |
 
@@ -49,13 +49,21 @@ houki-egov-mcp で開いている Issue は #132・#133・#134 の 3 件。PR �
 | # | 点 | 草案の形 | 別の案 |
 | --- | --- | --- | --- |
 | 1 | 前文の指し方 | `get_law { article: "前文" }`（検索のヒットの値をそのまま渡せる） | `preamble: true` の引数を足す |
-| 2 | 附則の別表の指し方 | `get_law { suppl_index, appendix }`。`appendix` は `suppl_index` と一緒のときだけ | — |
+| 2 | 附則の別表の指し方 | `get_law { suppl_index, appendix }`。`appendix` は `suppl_index` と一緒のときだけ | `article: "別表1"` のように文字列で受ける（題と番号を取り違えやすいので草案では採らなかった） |
 | 3 | `get_law_range` に別表の本文を入れるか | 入れる。条が上限で打ち切られたときは入れず、入り切らない別表は `get_law` を案内 | 一覧だけを返す |
 | 4 | 案内の文に時間を書くか | 「10 分ほどかかります」と書く | 書かない |
 | 5 | `--sync` の終わりにも `[WARN]` を出すか | 出さない（`--status` だけ） | CLI-SYNC に 1 件足す |
 | 6 | 本則の別表の本文を返すツールが無い件 | この差分に入れていない。Issue にも起こしていない | Issue に起こす |
 
-ほかの点（附則の別表の番号の振り方、`ingest` のキー、`ARTICLE_NOT_FOUND` を使うことなど）も proposal.md に書いてある。
+判断 6 の補足: #132 の後は、本文を取るツールが無い行が増える。CLI-BULK-DOWNLOAD-038 で本則の書式（全件の zip で 1,092 件）と付録（8 件）も `別表(<n>)` として DB に入り、`search_fulltext` では当たるが、今の本則の別表と同じく `get_toc`・`get_law`・`get_law_range` のどれでも本文を取れない（ingest の proposal.md の「この差分の外で見つけたこと」に 2026-12-16 JST に足した）。
+
+ほかの点（附則の別表の番号の振り方、`ingest` のキー、`range.truncated` に別表類を含めないこと、`ARTICLE_NOT_FOUND` を使うことなど）も proposal.md に書いてある。「人が判断すること」は 2 本で合わせて 23 項目あり、上の 6 点と、shuji の決定済みの点と、承認日のほかは、勧める案が書いてあるだけで返事をもらっていない。
+
+**勧める: 上の 6 点のほかは、勧める案で承認とする。** 新しい会話で 23 項目を 1 つずつ確かめ直さずに済む。下の「新しい会話の最初に渡す文」の 7 で決める（shuji の判断待ち）。
+
+2026-12-16 JST に直したこと（決定済みの点に合わせただけで、判断は要らない）:
+
+- `--status` の `[WARN]`（SPEC-EGOV-CLI-STATUS-015）が `（取り込みの版: <DB の値>、今の版: 4）` を含んでいて、「利用者に届く文では『版』を使わない」という決定に反していた。この括弧を除いた（`spec/20261214-ingest-preamble-appendix` の `b8501c2`）。`search_fulltext` の `note`（SEARCH-FULLTEXT-045）は、もとから「版」を使っていない
 
 ### 2. 仕様 PR から公開まで
 
@@ -76,6 +84,16 @@ flowchart TD
 - Steward と Coder と Auditor は同じ会話で起動しない（`AGENTS.md`）。草案の直しと、実装は、会話を分ける
 - 版は 0.22.0（minor）。`INGEST_VERSION` を 3 から 4 に上げる。DB のスキーマの版（3）は変えない
 - `Closes #133` は取り込みと検索の実装 PR、`Closes #132` は 2 本とも入った実装 PR に書く
+- Test Designer と Publisher を起動する会話の決まりは `AGENTS.md` に無い。**勧める: Test Designer は Coder と別の会話にする**（`AGENTS.md` の係の表で、Test Designer は「実装を見て期待値を足すこと」をしない係のため）。Publisher は実装 PR の会話で行ってよい
+
+#### 決まっていない進め方（shuji の判断待ち）
+
+| # | 点 | 勧める案 | 別の案 |
+| --- | --- | --- | --- |
+| A | 実装 PR を何本にするか | **2 本。** 取り込みと検索の実装 PR（`INGEST_VERSION` を 4 にする。`Closes #133`）を先に、取得のツールの実装 PR（`Closes #132`）を後に入れる。0.22.0 は 2 本とも main に入ってから公開する。2 本の仕様の差分が独立していて（取り込み側は「この差分だけを先に実装しても動く」と書いてある）、レビューの単位が小さくなるため | 1 本にまとめる（`Closes #132`・`Closes #133` を同じ PR に書く） |
+| B | `chore/sync-version` と仕様 PR のどちらを先に入れるか | **仕様 PR は `d31ed1f` からそのまま開いてよい。`chore/sync-version` は、0.22.0 の版上げ（実装 PR の最後）までに main に入れる。** 仕様 PR は `specs/changes/` だけを変えるので `chore/sync-version` とぶつからない。0.22.0 の版上げは `npm version` で行う前提なので、その前に `chore/sync-version` が要る | `chore/sync-version` を先に main に入れ、草案の 2 本を載せ直してから仕様 PR を開く |
+
+上の図の E（実装する）は、A を 2 本にするなら、取り込みと検索 → 取得のツールの順に 2 回になる。
 
 ### 3. その後
 
@@ -142,7 +160,10 @@ https://github.com/shuji-bonji/houki-egov-mcp/issues/133
 3. get_law_range に別表の本文を入れる: 【よい / 一覧だけにする】
 4. 案内の文の「10 分ほどかかります」: 【書く / 書かない】
 5. --sync の終わりの [WARN]: 【入れない / 入れる】
-6. 本則の別表を返すツールが無い件: 【Issue に起こす / 起こさない】
+6. 本則の別表を返すツールが無い件（#132 の後は本則の書式・付録も同じになる）: 【Issue に起こす / 起こさない】
+7. proposal.md の「人が判断すること」のうち、上の 1〜6 のほか: 【勧める案で承認 / 個別に確かめる】
+8. 実装 PR の本数: 【2 本（取り込みと検索 → 取得のツール） / 1 本】
+9. chore/sync-version の順: 【仕様 PR は d31ed1f から開き、版上げまでに chore/sync-version を入れる / chore/sync-version を先に入れて草案を載せ直す】
 
 まず、この判断を 2 本の草案に反映してください。
 反映した後、私が署名して push し、仕様 PR を開きます。
