@@ -18,8 +18,8 @@ houki-egov-mcp の手元のブランチ（3 本とも main `d31ed1f` から切�
 
 | ブランチ | コミット | 内容 | 誰の作業か |
 | --- | --- | --- | --- |
-| `spec/20261214-ingest-preamble-appendix` | `1258bfa`（2026-12-16 JST に `056dd41` の上へ 2 コミット: `b8501c2`・`1258bfa`） | #132 の取り込みと検索、#133 の仕様の差分の草案 | この引き継ぎの対象 |
-| `spec/20261214-read-preamble-suppl-appendix` | `c9b4099`（2026-12-16 JST に `42fe2fa` の上へ 1 コミット） | #132 の取得のツールの仕様の差分の草案 | この引き継ぎの対象 |
+| `spec/20261214-ingest-preamble-appendix` | `8b8d91e`（2026-12-16 JST に main `508d6be` の上へ載せ直した。載せ直す前は `1258bfa`） | #132 の取り込みと検索、#133 の仕様の差分の草案 | この引き継ぎの対象 |
+| `spec/20261214-read-preamble-suppl-appendix` | `0263efd`（2026-12-16 JST に main `508d6be` の上へ載せ直した。載せ直す前は `c9b4099`） | #132 の取得のツールの仕様の差分の草案 | この引き継ぎの対象 |
 | `chore/sync-version` | `f663c4b` | `npm version` で `server.json` と `plugin.json` の版もそろえる仕組み | **別の会話の作業**（houki-nta-mcp #167 の版上げで起きたずれの再発防止） |
 
 houki-egov-mcp で開いている Issue は #132・#133・#134 の 3 件。PR は開いていない。
@@ -47,6 +47,7 @@ houki-egov-mcp で開いている Issue は #132・#133・#134 の 3 件。PR �
 - 判断 6（本則の別表を返すツール）は Issue に起こす。下書きは `docs/notes/issues-2026-12-16-egov-main-appendix/`（未投稿）
 - 実装 PR は 2 本（取り込みと検索 → 取得のツール）。0.22.0 は 2 本とも入ってから公開する
 - 仕様 PR は `d31ed1f` からそのまま開き、`chore/sync-version` は 0.22.0 の版上げまでに main に入れる
+- 同じ日の 23:05 JST に、shuji が `chore/sync-version` を #135 として先に main へ入れた（`508d6be`。CHANGELOG は `[Unreleased]` に足しただけで、版上げ・タグ・公開はしていない）。草案の 2 本は `508d6be` の上へ載せ直した（中身は同じ）。`[Unreleased]` の #135 の行は 0.22.0 の CHANGELOG に入る
 
 ## 残っていること
 
