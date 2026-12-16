@@ -8,7 +8,7 @@ description: "houki-egov-mcp の get_law_range：法令の編・章・節・款�
 <!-- GENERATED FILE — 手で編集しない。説明と引数はサーバーの tools/list、呼び出し例は scripts/reference-examples/houki-egov/ja/get_law_range.md、利用者と得られる結果・扱わないこと・処理の流れ・仕様項目の一覧は specs/current/get_law_range/spec.md、使いどころは scripts/spec-pages/houki-egov/get_law_range.md から。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `tools/list` と `specs/current/get_law_range/spec.md` から自動生成しました（仕様 ID 35 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
+houki-egov-mcp **v0.22.1** の `tools/list` と `specs/current/get_law_range/spec.md` から自動生成しました（仕様 ID 37 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
 :::
 
 法令の編・章・節・款・目のいずれか、または附則 1 本を範囲にして、その中の条を本文ごと取得する。1 条ずつ引く get_law と、目次だけを返す get_toc の間を埋める（民法・会社法・消費税法のように get_law で 1 条ずつ引くと手数がかかり、法令全体では長すぎる場合に使う）。範囲は条の単位で文字数の上限まで返し、入り切らなかったときは truncated と続きの条番号（next_from_article）を返す。返した範囲（パス・見出し・条の数・最初と最後の条）は応答の range に入る。附則 1 本の範囲では、条の後に附則の別表・様式・付録を文字数の上限に収まる分だけ入れ、入れたかどうかを range.appendices[].returned に、入れなかったものの get_law での取り方を range.next_actions に返す。
@@ -226,6 +226,9 @@ houki-egov-mcp **v0.22.0** の `tools/list` と `specs/current/get_law_range/spe
 - 範囲の目次だけを返すこと（目次は `get_toc`）
 - `format` を選ぶこと（応答は markdown と `range`・`articles` の両方を常に返す）
 - ルビの読みと傍点を文字列で返すこと（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)。読みは `get_law` の `format: "json"` の木で見る）
+- 本則の範囲に、別表・別記・別図・様式・書式・付録を入れること（入れるのは suppl_index の範囲の、附則の別表・様式・付録だけ。[SPEC-EGOV-GET-LAW-RANGE-036](/specs/houki-egov/get_law_range#spec-egov-get-law-range-036)）
+- 附則の別表・様式・付録を途中で打ち切ること、条より先に返すこと（[SPEC-EGOV-GET-LAW-RANGE-037](/specs/houki-egov/get_law_range#spec-egov-get-law-range-037)）
+- 前文を返すこと（get_law の article: "前文"）
 
 ## 処理の流れ
 
@@ -264,9 +267,9 @@ flowchart TD
 
 ## 仕様項目の一覧
 
-このツールの仕様項目 35 件の見出しです。仕様項目は受入テストと 1 対 1 で対応していて、条件と例は[仕様書ページ](/specs/houki-egov/get_law_range)で読めます。
+このツールの仕様項目 37 件の見出しです。仕様項目は受入テストと 1 対 1 で対応していて、条件と例は[仕様書ページ](/specs/houki-egov/get_law_range)で読めます。
 
-::: details 仕様項目の見出し（35 件）
+::: details 仕様項目の見出し（37 件）
 | 仕様 ID | 仕様項目 |
 |---|---|
 | [001](/specs/houki-egov/get_law_range#spec-egov-get-law-range-001) | 指定した範囲の条を本文ごと返し、範囲の内訳を `range` に入れる |
@@ -304,6 +307,8 @@ flowchart TD
 | [033](/specs/houki-egov/get_law_range#spec-egov-get-law-range-033) | `law_name` の全角英数字・ダッシュ類・全角空白は半角に揃えてから略称辞書と照合する |
 | [034](/specs/houki-egov/get_law_range#spec-egov-get-law-range-034) | 法令名が完全一致しないときは、範囲の条を返さず候補を付けた `LAW_NOT_FOUND` を返す |
 | [035](/specs/houki-egov/get_law_range#spec-egov-get-law-range-035) | 法令本文の取得で e-Gov が 404・時点の 400 を返したときは `LAW_NOT_FOUND`・`INVALID_ARGUMENT` |
+| [036](/specs/houki-egov/get_law_range#spec-egov-get-law-range-036) | `suppl_index` の範囲は、条の後に附則の別表・様式・付録を入れる |
+| [037](/specs/houki-egov/get_law_range#spec-egov-get-law-range-037) | 附則の別表・様式・付録は文字数の上限に収まる分だけ入れ、入らなかったものは `get_law` での取り方を返す |
 :::
 
 ## 関連ページ
@@ -313,4 +318,4 @@ flowchart TD
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [houki-egov-mcp のツール一覧](/reference/mcp/houki-egov/)
 - [get_law_range の仕様書ページ](/specs/houki-egov/get_law_range)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/get_law_range/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/get_law_range/spec.md)

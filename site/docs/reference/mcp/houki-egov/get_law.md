@@ -8,7 +8,7 @@ description: "houki-egov-mcp の get_law：日本の法令から条文を取得�
 <!-- GENERATED FILE — 手で編集しない。説明と引数はサーバーの tools/list、呼び出し例は scripts/reference-examples/houki-egov/ja/get_law.md、利用者と得られる結果・扱わないこと・処理の流れ・仕様項目の一覧は specs/current/get_law/spec.md、使いどころは scripts/spec-pages/houki-egov/get_law.md から。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `tools/list` と `specs/current/get_law/spec.md` から自動生成しました（仕様 ID 43 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
+houki-egov-mcp **v0.22.1** の `tools/list` と `specs/current/get_law/spec.md` から自動生成しました（仕様 ID 46 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
 :::
 
 日本の法令から条文を取得します。略称（消法・所法・労基法 等）に対応し、条・項・号の単位で指定できます。法令名は題名の完全一致だけを使い、一致しなければ候補を付けた LAW_NOT_FOUND を返します。article の条は本則の中から探し、附則の条は suppl_index で附則を指して取ります。article: "前文" で前文を、suppl_index と appendix で附則の別表・様式・付録を 1 つ取れます（本則の別表は取れません）。章・節をまとめて取るときは get_law_range を使います。
@@ -261,6 +261,8 @@ URL: https://laws.e-gov.go.jp/law/340AC0000000033
 - 通達・判例など e-Gov 以外の資料を返すこと（`OUT_OF_SCOPE` を返す）
 - 条文に解釈や判断を加えること
 - ルビの読みと傍点を文字列で返すこと（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)。読みは `get_law` の `format: "json"` の木で見る）
+- 本則の別表・別記・別図・様式・書式・付録を返すこと（appendix は suppl_index と一緒のときだけ受け付ける。[SPEC-EGOV-GET-LAW-045](/specs/houki-egov/get_law#spec-egov-get-law-045)）
+- 前文の段落を 1 つだけ返すこと（前文は全体を返す。[SPEC-EGOV-GET-LAW-044](/specs/houki-egov/get_law#spec-egov-get-law-044)）
 
 ## 処理の流れ
 
@@ -300,9 +302,9 @@ flowchart TD
 
 ## 仕様項目の一覧
 
-このツールの仕様項目 43 件の見出しです。仕様項目は受入テストと 1 対 1 で対応していて、条件と例は[仕様書ページ](/specs/houki-egov/get_law)で読めます。
+このツールの仕様項目 46 件の見出しです。仕様項目は受入テストと 1 対 1 で対応していて、条件と例は[仕様書ページ](/specs/houki-egov/get_law)で読めます。
 
-::: details 仕様項目の見出し（43 件）
+::: details 仕様項目の見出し（46 件）
 | 仕様 ID | 仕様項目 |
 |---|---|
 | [001](/specs/houki-egov/get_law#spec-egov-get-law-001) | 通達などの略称は OUT_OF_SCOPE を返し、e-Gov を引かない |
@@ -348,6 +350,9 @@ flowchart TD
 | [041](/specs/houki-egov/get_law#spec-egov-get-law-041) | 法令名が完全一致しないときは、条文を返さず候補を付けた `LAW_NOT_FOUND` を返す |
 | [042](/specs/houki-egov/get_law#spec-egov-get-law-042) | `suppl_index` を渡さないときは本則の中だけで条を探し、附則にだけある条番号は `ARTICLE_NOT_FOUND` にして附則の番号を案内する |
 | [043](/specs/houki-egov/get_law#spec-egov-get-law-043) | `suppl_index` で附則を指すと、その附則の中の条・項・号を返す |
+| [044](/specs/houki-egov/get_law#spec-egov-get-law-044) | `article: "前文"` で前文を返す |
+| [045](/specs/houki-egov/get_law#spec-egov-get-law-045) | `suppl_index` と `appendix` で、附則の別表・様式・付録を 1 つ返す |
+| [046](/specs/houki-egov/get_law#spec-egov-get-law-046) | 目次を返すとき、前文がある法令は最初に `- 前文` の行を置く |
 :::
 
 ## 関連ページ
@@ -357,4 +362,4 @@ flowchart TD
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [houki-egov-mcp のツール一覧](/reference/mcp/houki-egov/)
 - [get_law の仕様書ページ](/specs/houki-egov/get_law)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/get_law/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/get_law/spec.md)

@@ -8,12 +8,12 @@ description: "houki-egov-mcp の cli_bulk_download（e-Gov の一括ダウンロ
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/cli_bulk_download/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `specs/current/cli_bulk_download/spec.md` から自動生成しました（仕様 ID 35 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.22.1** の `specs/current/cli_bulk_download/spec.md` から自動生成しました（仕様 ID 40 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 e-Gov の一括ダウンロードの zip を取得してローカル DB に取り込む
 
-最後に仕様が変わったのは v0.21.1 の「一括ダウンロードの取り込みで、読みと傍点のルビを捨て、ルビの付く字を文の中の元の位置に置く（egov #124）」（2026-12-14 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+最後に仕様が変わったのは v0.22.1 の「取り込んだ本文の字を、XML に書かれた順に並べる（egov #134）」（2026-12-17 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
 
 ## 利用者と得られる結果
 
@@ -45,6 +45,9 @@ e-Gov の一括ダウンロードの zip を取得してローカル DB に取�
 - 振り仮名（読み）と傍点を取り込むこと、読みで条を探すこと（[SPEC-EGOV-CLI-BULK-DOWNLOAD-034](#spec-egov-cli-bulk-download-034)。読みと傍点は捨てる）
 - 上付き・下付きの字、読みでも傍点でもないルビの字を、本体の字と見分けること（[SPEC-EGOV-CLI-BULK-DOWNLOAD-034](#spec-egov-cli-bulk-download-034)・035。印を付けずに並べるので、`一<Rt>三</Rt>` は `一三` になる）
 - 数式（ArithFormula）の中に文・一覧・表（Sentence・List・QuoteStruct）が入っているとき、その字を文の中の元の位置に置くこと（[SPEC-EGOV-CLI-BULK-DOWNLOAD-035](#spec-egov-cli-bulk-download-035) は、中が字・上付き・下付き・図だけの数式を扱う）
+- 図（Fig）の中身を字にすること（書式・様式の多くは図だけで、題だけの行になる。[SPEC-EGOV-CLI-BULK-DOWNLOAD-037](#spec-egov-cli-bulk-download-037)・038）
+- 附則の別表・様式・付録に、XML に書かれた順で番号を振ること（[SPEC-EGOV-CLI-BULK-DOWNLOAD-037](#spec-egov-cli-bulk-download-037)。別表 → 様式 → 付録の順に振る）
+- 表（TableStruct）の欄と欄、行と行の間に区切りを入れること（欄の字は区切らずにつなぐ。[SPEC-EGOV-CLI-BULK-DOWNLOAD-040](#spec-egov-cli-bulk-download-040)）
 
 ## 処理の流れ
 
@@ -76,8 +79,8 @@ flowchart TD
   K2 -- いいえ --> L["unchanged として数え、書き換えない（014）"]
   K2 -- はい --> L2["unchanged として数え、状態だけを現行にする。現行の版を 1 つにそろえる（031・016）"]
   L2 --> N
-  K -- 違う・初めて --> M["法令と条の本文を入れる（011・012・013）。現行の版を 1 つにそろえる（016）"]
-  M --> N["全件の取り込みでは同期の状態を書く（017）。by-date では書かない（018）。途中の件数を表示する（019）"]
+  K -- 違う・初めて --> M["法令と条の本文を入れる（011・012・013・036・037・038・040）。現行の版を 1 つにそろえる（016）"]
+  M --> N["全件の取り込みでは同期の状態と取り込みの版を書く（017・039）。by-date では書かない（018）。途中の件数を表示する（019）"]
   L --> N
   J --> N
   N --> O{"全件の取り込みか"}
@@ -562,6 +565,118 @@ XML の文の途中に上付き（`<Sup>`）・下付き（`<Sub>`）・傍線�
 e-Gov の全件の zip（2026-12-14 JST）では、文のすぐ下の `Sup` が 25,169 か所、`Sub` が 6,749 か所、字を持つ `ArithFormula` が 56,662 か所（うち文の先頭でない位置が 835 か所）あった。`Line` は 1 か所で、中に字は無い。数式の中に文・一覧・表（`Sentence`・`List`・`QuoteStruct`）が入っているものは、この規則の外（「できないこと」）。
 :::
 
+<a id="spec-egov-cli-bulk-download-036"></a>
+
+### SPEC-EGOV-CLI-BULK-DOWNLOAD-036 前文を 1 行として取り込む
+
+::: details 詳細
+XML に前文（`Preamble`）がある法令は、前文を 1 行として取り込む。
+
+- 番号は `Preamble`、条の見出しは `NULL`、編章節の見出しは `前文`
+- 本文は、前文の段落（`Paragraph`）の文を、段落ごとに改行でつないだもの
+- 前文の無い法令と、前文に字が無い法令では、この行を作らない
+- ルビ・上付き・下付きなどの字の扱いは、条の本文と同じ（[SPEC-EGOV-CLI-BULK-DOWNLOAD-034](#spec-egov-cli-bulk-download-034)・035）
+
+取り込んだ前文は、条の本文と同じく、全文検索の索引から語で引ける（[SPEC-EGOV-CLI-BULK-DOWNLOAD-013](#spec-egov-cli-bulk-download-013)）。
+
+例: 日本国憲法（`321CONSTITUTION`）の前文は段落が 4 つで、`article_num: "Preamble"`、`caption: NULL`、`chapter_path: "前文"`、`body_raw` が 4 行（1 行目は `日本国民は、正当に選挙された国会における代表者を通じて行動し、…` で始まる）の行になる（XML は 2026-12-14 JST に e-Gov の全件の zip で確かめた）。e-Gov の全件の zip（2026-12-14 JST）では、前文は 67 本の XML（54 法令）にあり、合わせて 33,147 字だった。v0.21.2 までは前文を取り込まず、`search_fulltext { keyword: "正当に選挙された国会における代表者" }` は 0 件だった（#132）。
+:::
+
+<a id="spec-egov-cli-bulk-download-037"></a>
+
+### SPEC-EGOV-CLI-BULK-DOWNLOAD-037 附則の別表・様式・付録を、附則ごとの番号を付けて取り込む
+
+::: details 詳細
+附則（`SupplProvision`）の中の別表（`SupplProvisionAppdxTable`）・様式（`SupplProvisionAppdxStyle`）・付録（`SupplProvisionAppdx`）を、1 つにつき 1 行として取り込む。
+
+- 番号は `Suppl<附則の順番>_Appendix<附則の中での番号>`（例: `Suppl1_Appendix1`）。附則の順番は附則の条（[SPEC-EGOV-CLI-BULK-DOWNLOAD-012](#spec-egov-cli-bulk-download-012)）と同じ
+- 附則の中での番号は、その附則の別表を出現順に数え、続けて様式を出現順に、続けて付録を出現順に数えた通し番号（1 始まり）。XML で別表と様式が交互に並んでいても、この順で数える
+- 条の見出しは、その要素の題（別表は `SupplProvisionAppdxTableTitle`、様式は `SupplProvisionAppdxStyleTitle`、付録は `ArithFormulaNum`。例: `附則別表`）。題が無ければ `NULL`
+- 編章節の見出しは、附則の見出し（例: `附　則`。附則の条と同じ）
+- 本文は、題を除いた字を、区切りを入れずにつないだもの（本則の別表と同じ）。関係する条の表記（`RelatedArticleNum`。例: `（附則第二条関係）`）は本文の先頭に入る。図（`Fig`）は字にしない
+- 題も本文も空の要素は行にしない。行にしない要素も、附則の中での番号には数える
+- 附則に条があるかどうか（[SPEC-EGOV-CLI-BULK-DOWNLOAD-012](#spec-egov-cli-bulk-download-012) の `Suppl<附則の順番>_intro` の行を作るかどうか）は、この行があっても変わらない。条を持たず段落だけの附則に別表があるときは、`Suppl<附則の順番>_intro` の行と、別表の行の両方を作る
+
+例（XML は 2026-12-14 JST に e-Gov の全件の zip で確かめた。行は XML から組み立てた見込みで、0.22.0 で取り込んだ値ではない）:
+
+| 法令と附則 | XML | 行 |
+| --- | --- | --- |
+| 運輸事業の振興の助成に関する法律施行規則（`423M60000808001`）の 1 本目の附則 | 条 2 つと、`<SupplProvisionAppdxTableTitle>附則別表</…>`・`<RelatedArticleNum>（附則第二条関係）</…>`・表 | `Suppl1_1`・`Suppl1_2`（今までどおり）と、`article_num: "Suppl1_Appendix1"`、`caption: "附則別表"`、`chapter_path: "附　則"`、`body_raw` が `（附則第二条関係）交付年度の前々年度における営業用バス等の軽油使用量の総計の…` で始まる行 |
+| 排水基準を定める省令（`346M50000002035`）の 6 本目の附則（`AmendLawNum="昭和五一年六月二四日総理府令第三七号"`） | 段落 4 つ（条は無い）と、`附則別表` | `Suppl6_intro`（今までどおり）と、`Suppl6_Appendix1`（`caption: "附則別表"`、`body_raw` が `項目業種許容限度…` で始まる） |
+| 海洋汚染等及び海上災害の防止に関する法律施行規則（`346M50000800038`）の 84 本目の附則 | 附則別表第一〜第四と、附則第一号様式〜第四号様式（第二号様式が 2 つ）の 9 つ | 別表が `Suppl84_Appendix1`〜`Suppl84_Appendix4`、様式が `Suppl84_Appendix5`〜`Suppl84_Appendix9` |
+
+e-Gov の全件の zip（2026-12-14 JST）では、附則の別表が 2,020（7,271,434 字）、附則の様式が 432（14,427 字。うち 51 は題のほかに字が無い）、附則の付録が 2（692 字）あった。別表・様式・付録のうち 2 種類以上を持つ附則は、別表類を持つ附則 918 本のうち 5 本だった。v0.21.2 までは取り込まず、`search_fulltext { keyword: "営業用バスの標準軽油使用量" }` は 0 件だった（#132）。
+:::
+
+<a id="spec-egov-cli-bulk-download-038"></a>
+
+### SPEC-EGOV-CLI-BULK-DOWNLOAD-038 別記の書式と付録を、別表の番号の続きで取り込む
+
+::: details 詳細
+本則の後ろに置かれた書式（`AppdxFormat`）と付録（`Appdx`）を、別表（[SPEC-EGOV-CLI-BULK-DOWNLOAD-012](#spec-egov-cli-bulk-download-012)）と同じ形の行として取り込む。
+
+- 番号は `Appendix<別表の順番>`。順番は、別表（`AppdxTable`）・別記（`AppdxNote`）・別図（`AppdxFig`）・様式（`AppdxStyle`）を今までどおりの順で数えた後に、書式を出現順に、続けて付録を出現順に数える。書式と付録を足しても、今までの別表・別記・別図・様式の番号は変わらない
+- 条の見出しと編章節の見出しは、その要素の題（書式は `AppdxFormatTitle`、付録は `ArithFormulaNum`。例: `別紙書式`、`付録第一`）
+- 本文は、題を除いた字を、区切りを入れずにつないだもの。関係する条の表記（`RelatedArticleNum`）は本文の先頭に入る。図（`Fig`）は字にしない
+- 題も本文も空の要素は行にしない。行にしない要素も、順番には数える
+
+例（XML は 2026-12-14 JST に e-Gov の全件の zip で確かめた。行は XML から組み立てた見込みで、0.22.0 で取り込んだ値ではない）:
+
+| 法令 | XML | 行 |
+| --- | --- | --- |
+| 森林の保健機能の増進に関する特別措置法施行規則（`402M50000200018`） | 別表 1 つ、付録第一、付録第二 | `Appendix1`（別表。今までどおり）、`Appendix2`（`caption: "付録第一"`、`body_raw` が `（第二条関係）（ΣＡｉ＋ΣＢｉ）／（ΣＡｉ／０．１＋ΣＢｉ／０．３）…` で始まる）、`Appendix3`（`caption: "付録第二"`） |
+| 森林環境税及び森林環境譲与税に関する法律に基づく森林環境税に係る徴収金の納付手続の特例に関する省令（`506M60000040008`） | `<AppdxFormatTitle>別紙書式</…>` と、図だけの書式 | `Appendix1`（`caption: "別紙書式"`、`body_raw` は空文字） |
+
+e-Gov の全件の zip（2026-12-14 JST）では、別記の書式が 1,092（5,652 字。うち 566 は題のほかに字が無い）、付録が 8（1,042 字）あった。
+:::
+
+<a id="spec-egov-cli-bulk-download-039"></a>
+
+### SPEC-EGOV-CLI-BULK-DOWNLOAD-039 全件の取り込みが終わると、取り込みの版を DB に記録する
+
+::: details 詳細
+`--bulk-download-everything` は、CSV のすべての行を処理し終えたとき（[SPEC-EGOV-CLI-BULK-DOWNLOAD-033](#spec-egov-cli-bulk-download-033) の後。同期の状態を書く [SPEC-EGOV-CLI-BULK-DOWNLOAD-017](#spec-egov-cli-bulk-download-017) と同じとき）に、この houki-egov-mcp の取り込みの版を DB に記録する（[SPEC-EGOV-DB-SCHEMA-030](/specs/houki-egov/db_schema#spec-egov-db-schema-030)）。
+
+- 取り込みの版は、取り込みのしかた（XML の読み方や字のそろえ方）を変えるたびに 1 ずつ上げる整数で、0.22.0 は 4（0.21.1・0.21.2 は 3）。[SPEC-EGOV-CLI-BULK-DOWNLOAD-014](#spec-egov-cli-bulk-download-014) の「取り込みのしかたが変わった版でやり直すと全件を入れ直す」と同じ版
+- 全件が `unchanged` でも、`failed` が 1 件以上あっても記録する
+- zip の取得に失敗したとき、CSV が使えないとき（[SPEC-EGOV-CLI-BULK-DOWNLOAD-010](#spec-egov-cli-bulk-download-010)）など、取り込みが最後まで進まずに終わったときは記録しない
+- `--bulk-download-by-date` と `--sync` は、この記録を作らず、書き換えない（差分の zip に入っている法令しか入れ直さないので、記録を上げると、前の取り込みの行が残ったまま新しい版と記録されるため）
+
+この記録は、`search_fulltext`（[SPEC-EGOV-SEARCH-FULLTEXT-045](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-045)）と `--status`（[SPEC-EGOV-CLI-STATUS-015](/specs/houki-egov/cli_status#spec-egov-cli-status-015)）が、入れ直しを案内するかどうかを決めるために読む。
+
+例: 0.21.2 で作った DB（記録が無い）に、0.22.0 の `--bulk-download-everything` を実行すると、全件が入れ直され、記録は `4` になる。その DB に 0.22.0 の `--sync` を実行しても、記録は `4` のまま。0.21.2 で作った DB に 0.22.0 の `--sync` だけを実行しても、記録は無いまま（v0.21.2 までは、取り込みの版を DB に記録していなかった。#133）。
+:::
+
+<a id="spec-egov-cli-bulk-download-040"></a>
+
+### SPEC-EGOV-CLI-BULK-DOWNLOAD-040 本文の字を、XML に書かれた順に並べる
+
+::: details 詳細
+取り込む行（条、段落だけの本則、前文、条の無い附則、別表・別記・別図・様式・書式・付録、附則の別表・様式・付録）の本文（`body_raw`。検索用の `body` も同じ順）は、その行のもとの要素の中の字を、XML に書かれた順に並べたものにする。
+
+- 同じ親の下に種類の違う要素（号 `Item`・細分 `Subitem<n>`・一覧 `List`・表 `TableStruct`・図 `FigStruct`・様式 `StyleStruct` など）が交互に並んでいても、要素の種類ごとにまとめず、XML に書かれた順に並べる
+- 文（`Sentence`）の途中にある引用（`QuoteStruct`。改正規定が引用する表や図）の字は、文の中の、XML に書かれた位置に置く。引用の前後に改行や空白を足さない
+- 1 つの要素の中で、字と子の要素が交互に並ぶとき（文の途中の引用など）も、字を要素の後ろへ回さず、XML に書かれた位置に置く
+- 次のことは今までどおりで、この仕様では変えない
+  - 改行を入れる位置（条の項ごと、前文と段落だけの本則と条の無い附則の段落ごと。[SPEC-EGOV-CLI-BULK-DOWNLOAD-012](#spec-egov-cli-bulk-download-012)・027・036）
+  - 本文から除く字（条の見出し `ArticleCaption`・条の番号 `ArticleTitle`、別表類の題）
+  - 表の欄と欄の間に区切りを入れないこと
+  - ルビ・上付き・下付き・数式の字の扱い（[SPEC-EGOV-CLI-BULK-DOWNLOAD-034](#spec-egov-cli-bulk-download-034)・035）
+  - 行の番号の振り方（本則の別表類は [SPEC-EGOV-CLI-BULK-DOWNLOAD-012](#spec-egov-cli-bulk-download-012)・038、附則の別表類は [SPEC-EGOV-CLI-BULK-DOWNLOAD-037](#spec-egov-cli-bulk-download-037) の、種類の順の通し番号）
+- 字の並びのほかは変えない。並びの違いが無い行の本文は、0.22.0 の取り込みと 1 字も変わらない（空白と改行も同じ）。並びの違いがある行も、字の数と字の集まりは変わらない
+
+この仕様を入れると、取り込みの版を 4 から 5 に上げる（[SPEC-EGOV-CLI-BULK-DOWNLOAD-014](#spec-egov-cli-bulk-download-014)・039）。0.22.0 までに作った DB は、`--bulk-download-everything` をやり直すまで前の並びのまま残り、`search_fulltext` は入れ直しを案内する（[SPEC-EGOV-SEARCH-FULLTEXT-045](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-045)）。
+
+例（説明用の XML。行は XML から組み立てた見込み）:
+
+| XML の中 | 0.22.0 までの本文 | 0.22.1 の本文 |
+| --- | --- | --- |
+| 別表（`AppdxTable`）のすぐ下に、`<Item>一　甲</Item>`・`<TableStruct>表Ａ</TableStruct>`・`<Item>二　乙</Item>`・`<TableStruct>表Ｂ</TableStruct>` の順 | `一　甲二　乙表Ａ表Ｂ` | `一　甲表Ａ二　乙表Ｂ` |
+| 文が `第二条中「`・`<QuoteStruct>表Ｃ</QuoteStruct>`・`」を削る。` の順 | `表Ｃ第二条中「」を削る。` | `第二条中「表Ｃ」を削る。` |
+
+e-Gov の全件の zip（2026-12-14 JST、XML 10,315 本）を 0.21.2 の取り込みで読むと、1,150,917 行のうち 517 行で、字の並びが XML と違った（条 370 行・77 法令、別表 62 行・20 法令、条の無い附則 85 行・35 法令）。原因は、文の途中の引用が 435 行、号・一覧・表・図・様式が交互に並ぶ箇所が 82 行だった（#134）。該当する行の例は、法令 ID `347AC0000000057` の別表第四の二・別表第六、`332M50000040015` の附則（昭和四二年五月三一日大蔵省令第二七号）、`347M50002000034` の第二百十三条の二。
+:::
+
 ## 実装する人に向けた情報
 
 ここから下は、この機能を実装する人と、仕様の変更を追う人に向けた節です。使い方を知りたいだけなら、読まなくて構いません。
@@ -583,17 +698,18 @@ e-Gov の全件の zip（2026-12-14 JST）では、文のすぐ下の `Sup` が 
 
 この機能の仕様が、いつ、どの変更で承認されたかを新しい順に並べています。各リポジトリの `npx spec-ids history cli_bulk_download` と同じ内容です。変更の名前から、変更の理由と前後の振る舞いを書いた文書（GitHub）を開けます。
 
-::: details 承認の履歴（9 件）
+::: details 承認の履歴（10 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-12-16 | 次の版（未公開） | [前文・附則の別表・書式・付録を全文検索の DB に取り込み、取り込みが古い DB を引いたときは入れ直しを案内する（egov #132・#133）](https://github.com/shuji-bonji/houki-egov-mcp/blob/main/specs/changes/20261214-ingest-preamble-appendix/proposal.md) | [#136](https://github.com/shuji-bonji/houki-egov-mcp/pull/136) |
-| 2026-12-14 | v0.21.1 | [一括ダウンロードの取り込みで、読みと傍点のルビを捨て、ルビの付く字を文の中の元の位置に置く（egov #124）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.21.1/20261214-ruby-in-fulltext/proposal.md) | [#125](https://github.com/shuji-bonji/houki-egov-mcp/pull/125) |
-| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
-| 2026-10-04 | v0.19.1 | [施行日の当日に配り直される版の状態を取り込む（egov #107）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.19.1/20261004-ingest-redistributed-revisions/proposal.md) | [#112](https://github.com/shuji-bonji/houki-egov-mcp/pull/112) |
-| 2026-10-03 | v0.19.0 | [段落だけの附則の表示と、数値の環境変数の検査（段階 5 DB と CLI の追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.19.0/20261003-db-cli-followup/proposal.md) | [#103](https://github.com/shuji-bonji/houki-egov-mcp/pull/103) |
-| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
-| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
-| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
+| 2026-12-17 | v0.22.1 | [取り込んだ本文の字を、XML に書かれた順に並べる（egov #134）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.1/20261217-ingest-document-order/proposal.md) | [#141](https://github.com/shuji-bonji/houki-egov-mcp/pull/141) |
+| 2026-12-16 | v0.22.0 | [前文・附則の別表・書式・付録を全文検索の DB に取り込み、取り込みが古い DB を引いたときは入れ直しを案内する（egov #132・#133）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.0/20261214-ingest-preamble-appendix/proposal.md) | [#136](https://github.com/shuji-bonji/houki-egov-mcp/pull/136) |
+| 2026-12-14 | v0.21.1 | [一括ダウンロードの取り込みで、読みと傍点のルビを捨て、ルビの付く字を文の中の元の位置に置く（egov #124）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.21.1/20261214-ruby-in-fulltext/proposal.md) | [#125](https://github.com/shuji-bonji/houki-egov-mcp/pull/125) |
+| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
+| 2026-10-04 | v0.19.1 | [施行日の当日に配り直される版の状態を取り込む（egov #107）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.19.1/20261004-ingest-redistributed-revisions/proposal.md) | [#112](https://github.com/shuji-bonji/houki-egov-mcp/pull/112) |
+| 2026-10-03 | v0.19.0 | [段落だけの附則の表示と、数値の環境変数の検査（段階 5 DB と CLI の追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.19.0/20261003-db-cli-followup/proposal.md) | [#103](https://github.com/shuji-bonji/houki-egov-mcp/pull/103) |
+| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
+| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
+| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
 | 2026-09-28 | — | 初版 | [#50](https://github.com/shuji-bonji/houki-egov-mcp/pull/50) |
 :::
 
@@ -603,4 +719,4 @@ e-Gov の全件の zip（2026-12-14 JST）では、文のすぐ下の `Sup` が 
 
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/cli_bulk_download/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/cli_bulk_download/spec.md)

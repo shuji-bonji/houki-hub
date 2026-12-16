@@ -8,12 +8,12 @@ description: "houki-egov-mcp の db_schema（全文検索に使うローカル S
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/db_schema/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `specs/current/db_schema/spec.md` から自動生成しました（仕様 ID 28 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.22.1** の `specs/current/db_schema/spec.md` から自動生成しました（仕様 ID 29 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 全文検索に使うローカル SQLite DB の置き場所とテーブル
 
-最後に仕様が変わったのは v0.20.0 の「ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）」（2026-10-04 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+最後に仕様が変わったのは v0.22.0 の「SPEC-EGOV-DB-SCHEMA-016 の例の `schema_meta` を、取り込みの版の行を含む 2 行にする（egov #133 の続き）」（2026-12-17 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
 
 ## 利用者と得られる結果
 
@@ -224,7 +224,7 @@ DB を開くと、次のテーブルを作る。
 ::: details 詳細
 `schema_meta` の `schema_version` が `1` または `2`（v0.18.x 以前で作った DB）のファイルは、`--bulk-download-everything` が全件の zip の取得に成功した後でだけ、`laws`・`articles`・`revisions_meta`・`sync_state`・`laws_fts`・`articles_fts` を消して版 3 のテーブルで作り直し、`schema_version` を `3` にしてから取り込む。取得に失敗したとき（[SPEC-EGOV-CLI-BULK-DOWNLOAD-004](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-004)）は、古い DB をそのまま残す。ほかの入口は版 1・2 の DB を作り直さない（[SPEC-EGOV-DB-SCHEMA-025](#spec-egov-db-schema-025)）。
 
-例: `laws` に 1 行、`articles` に 2 行、`sync_state` に 1 行を入れた DB の `schema_version` を `2` に書き換え、法令 1 件（条 1 つ）の zip を返すようにして `--bulk-download-everything` を実行すると、終わった後の `schema_meta` は `schema_version = '3'` の 1 行、`laws` は zip の 1 行だけ、`articles` は 1 行、`sync_state` の列は [SPEC-EGOV-DB-SCHEMA-020](#spec-egov-db-schema-020) の 5 つ。取得に HTTP 503 が返って終了コード 1 で終わったときは、`schema_version` は `2` のままで、`laws` の 1 行・`articles` の 2 行も残る。
+例: `laws` に 1 行、`articles` に 2 行、`sync_state` に 1 行を入れた DB の `schema_version` を `2` に書き換え、法令 1 件（条 1 つ）の zip を返すようにして `--bulk-download-everything` を実行すると、終わった後の `schema_meta` は `schema_version = '3'` と `ingest_version = '4'`（[SPEC-EGOV-DB-SCHEMA-030](#spec-egov-db-schema-030)）の 2 行、`laws` は zip の 1 行だけ、`articles` は 1 行、`sync_state` の列は [SPEC-EGOV-DB-SCHEMA-020](#spec-egov-db-schema-020) の 5 つ。取得に HTTP 503 が返って終了コード 1 で終わったときは、`schema_version` は `2` のままで、`laws` の 1 行・`articles` の 2 行も残る（v0.21.2 までは、作り直した後の `schema_meta` は `schema_version = '3'` の 1 行だった）。
 :::
 
 <a id="spec-egov-db-schema-017"></a>
@@ -404,6 +404,22 @@ CLI の出力でも同じ形にする（CLI を `HOUKI_EGOV_DB_PATH=… npx …`
 v0.19.x のコマンドは、どの場合も `houki-egov-mcp --bulk-download-everything`（グローバルにインストールしていないと `command not found`、`npx houki-egov-mcp` は npm に無い名前なので 404。houki-egov-mcp #108 の 2）。
 :::
 
+<a id="spec-egov-db-schema-030"></a>
+
+### SPEC-EGOV-DB-SCHEMA-030 `schema_meta` に取り込みの版を `ingest_version` として持つ
+
+::: details 詳細
+`schema_meta` テーブルは、スキーマの版（`schema_version`。[SPEC-EGOV-DB-SCHEMA-001](#spec-egov-db-schema-001)）のほかに、取り込みの版を `key = 'ingest_version'` の行で持つ。
+
+- `value` は整数を文字列にしたもの。0.22.0 の取り込みの版は `'4'`
+- この行を書くのは、`--bulk-download-everything` が全件の取り込みを終えたときだけ（[SPEC-EGOV-CLI-BULK-DOWNLOAD-039](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-039)）。DB を作っただけの時点では、この行は無い
+- この行が無い DB は、0.21.2 以前の houki-egov-mcp で取り込んだ DB か、まだ全件の取り込みが終わっていない DB
+- この行を足しても、スキーマの版（3）は変えない。スキーマの版が 3 で、この行が無い DB と、値が今の版と違う DB は、[SPEC-EGOV-DB-SCHEMA-025](#spec-egov-db-schema-025) の「版が同じ（3）」の DB として、今までどおり取り込み、表示し、引く
+- `--status` と `search_fulltext` は、この行を読むだけで、作らず書き換えない（[SPEC-EGOV-DB-SCHEMA-025](#spec-egov-db-schema-025)）
+
+例: 0.22.0 の `--bulk-download-everything` で作った DB の `schema_meta` は、`schema_version = '3'` と `ingest_version = '4'` の 2 行。0.21.2 で作った DB の `schema_meta` は `schema_version = '3'` の 1 行だけ（2026-12-14 17:46 JST に、同日 0.21.1 で入れ直した手元の DB で確かめた）で、0.22.0 の `search_fulltext` はこの DB を引いたうえで入れ直しを案内する（[SPEC-EGOV-SEARCH-FULLTEXT-045](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-045)）。
+:::
+
 ## 実装する人に向けた情報
 
 ここから下は、この機能を実装する人と、仕様の変更を追う人に向けた節です。使い方を知りたいだけなら、読まなくて構いません。
@@ -431,13 +447,13 @@ v0.19.x のコマンドは、どの場合も `houki-egov-mcp --bulk-download-eve
 ::: details 承認の履歴（8 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-12-17 | 次の版（未公開） | [SPEC-EGOV-DB-SCHEMA-016 の例の `schema_meta` を、取り込みの版の行を含む 2 行にする（egov #133 の続き）](https://github.com/shuji-bonji/houki-egov-mcp/blob/main/specs/changes/20261216-db-schema-016-ingest-version/proposal.md) | [#139](https://github.com/shuji-bonji/houki-egov-mcp/pull/139) |
-| 2026-12-16 | 次の版（未公開） | [前文・附則の別表・書式・付録を全文検索の DB に取り込み、取り込みが古い DB を引いたときは入れ直しを案内する（egov #132・#133）](https://github.com/shuji-bonji/houki-egov-mcp/blob/main/specs/changes/20261214-ingest-preamble-appendix/proposal.md) | [#136](https://github.com/shuji-bonji/houki-egov-mcp/pull/136) |
-| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
-| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
-| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
-| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
-| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
+| 2026-12-17 | v0.22.0 | [SPEC-EGOV-DB-SCHEMA-016 の例の `schema_meta` を、取り込みの版の行を含む 2 行にする（egov #133 の続き）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.0/20261216-db-schema-016-ingest-version/proposal.md) | [#139](https://github.com/shuji-bonji/houki-egov-mcp/pull/139) |
+| 2026-12-16 | v0.22.0 | [前文・附則の別表・書式・付録を全文検索の DB に取り込み、取り込みが古い DB を引いたときは入れ直しを案内する（egov #132・#133）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.0/20261214-ingest-preamble-appendix/proposal.md) | [#136](https://github.com/shuji-bonji/houki-egov-mcp/pull/136) |
+| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
+| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
+| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
+| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
+| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
 | 2026-09-28 | — | 初版 | [#50](https://github.com/shuji-bonji/houki-egov-mcp/pull/50) |
 :::
 
@@ -447,4 +463,4 @@ v0.19.x のコマンドは、どの場合も `houki-egov-mcp --bulk-download-eve
 
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/db_schema/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/db_schema/spec.md)

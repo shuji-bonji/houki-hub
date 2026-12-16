@@ -8,7 +8,7 @@ description: "houki-egov-mcp の search_fulltext：法令の条文本文をキ�
 <!-- GENERATED FILE — 手で編集しない。説明と引数はサーバーの tools/list、呼び出し例は scripts/reference-examples/houki-egov/ja/search_fulltext.md、利用者と得られる結果・扱わないこと・処理の流れ・仕様項目の一覧は specs/current/search_fulltext/spec.md、使いどころは scripts/spec-pages/houki-egov/search_fulltext.md から。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `tools/list` と `specs/current/search_fulltext/spec.md` から自動生成しました（仕様 ID 42 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
+houki-egov-mcp **v0.22.1** の `tools/list` と `specs/current/search_fulltext/spec.md` から自動生成しました（仕様 ID 43 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
 :::
 
 法令の条文本文をキーワードで横断して全文検索します（ローカル SQLite FTS5）。`npx -y @shuji-bonji/houki-egov-mcp@latest --bulk-download-everything` で構築した bulk DB を引きます。略称は正式名称にも展開し（例: "労基法" → "労基法" または "労働基準法"）、通称（例: "インボイス"）は元の語で条が当たらないときだけ正式名称で探し直します。展開したときは expanded_keywords を返します。各ヒットに条番号・snippet・score・DB の鮮度（freshness）を付けて返します。前文と、附則の別表・様式・付録も探します（article_num は "前文"、"附則(1) 別表(1)" の形）。bulk DB が無いときと、DB の版がこの houki-egov-mcp と合わないときは search_law（法令名の題名の一致）に切り替え、その旨と次にすることを note で返します。houki-egov-mcp を更新する前に取り込んだ DB では、結果を返したうえで、取り込み直すコマンドを note と next_actions で案内します（ingest.outdated が true）。DB は作らず、書き換えません。2 文字の語（「相殺」「時効」）は本文の索引（trigram）に載らないため既定では本文を引かず、何をして結果を出したかを応答の short_tokens に返します。keyword 全体が通達などの管轄外の略称（例: "消基通"）なら、DB も e-Gov も引かずに OUT_OF_SCOPE を返します。
@@ -111,6 +111,7 @@ houki-egov-mcp **v0.22.0** の `tools/list` と `specs/current/search_fulltext/s
 - 1 文字の語で探すこと
 - 前の版（施行済みで置き換わった版）や未施行の版の条を探すこと、時点を指定して探すこと
 - 部分一致以外の探し方（似た語・読み仮名・同義語）。展開するのは略称辞書にある略称・通称から正式名称への 1 つだけ
+- 0.21.2 までに取り込んだ DB で、前文・附則の別表・書式・付録を探すこと（入れ直すまで当たらない。入れ直しは [SPEC-EGOV-SEARCH-FULLTEXT-045](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-045) が案内する）
 
 ## 処理の流れ
 
@@ -151,9 +152,9 @@ flowchart TD
 
 ## 仕様項目の一覧
 
-このツールの仕様項目 42 件の見出しです。仕様項目は受入テストと 1 対 1 で対応していて、条件と例は[仕様書ページ](/specs/houki-egov/search_fulltext)で読めます。
+このツールの仕様項目 43 件の見出しです。仕様項目は受入テストと 1 対 1 で対応していて、条件と例は[仕様書ページ](/specs/houki-egov/search_fulltext)で読めます。
 
-::: details 仕様項目の見出し（42 件）
+::: details 仕様項目の見出し（43 件）
 | 仕様 ID | 仕様項目 |
 |---|---|
 | [001](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-001) | ローカル DB に条があれば DB を引いて返す |
@@ -198,6 +199,7 @@ flowchart TD
 | [042](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-042) | 応答に出す DB のパスは、ホームディレクトリの部分を `~` に置き換える |
 | [043](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-043) | `freshness` は常にオブジェクトで、`db_path` に引いた DB のパスを入れる |
 | [044](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-044) | `search_law` に切り替えたときの `note` と `next_actions` は、DB の状態ごとに決める |
+| [045](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-045) | houki-egov-mcp を更新する前に取り込んだ DB を引いたときは、結果を返したうえで入れ直しを案内する |
 :::
 
 ## 関連ページ
@@ -207,4 +209,4 @@ flowchart TD
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [houki-egov-mcp のツール一覧](/reference/mcp/houki-egov/)
 - [search_fulltext の仕様書ページ](/specs/houki-egov/search_fulltext)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/search_fulltext/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/search_fulltext/spec.md)

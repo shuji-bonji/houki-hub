@@ -8,14 +8,14 @@ description: "houki-egov-mcp の get_law（法令の条・項・号を 1 つ取�
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/get_law/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `specs/current/get_law/spec.md` から自動生成しました（仕様 ID 43 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.22.1** の `specs/current/get_law/spec.md` から自動生成しました（仕様 ID 46 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 法令の条・項・号を 1 つ取得する。条を省くと目次を返す
 
 使いどころ・引数・実測の呼び出し例は、[ツールのページ](/reference/mcp/houki-egov/get_law)にあります。
 
-最後に仕様が変わったのは v0.21.2 の「e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）」（2026-12-14 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+最後に仕様が変わったのは v0.22.0 の「前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）」（2026-12-16 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
 
 ## 利用者と得られる結果
 
@@ -30,12 +30,13 @@ houki-egov-mcp **v0.22.0** の `specs/current/get_law/spec.md` から自動生�
 | 引数        | 必須 | 内容                                                                                                                                              |
 | ----------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `law_name`  | 必須 | 法令名または略称。例: `"消費税法"`、`"消法"`、`"労基法"`、`"民法"`                                                                                |
-| `article`   | 任意 | 条番号。例: `"30"`、`"30の2"`、`"第30条の2"`、`"第三十条"`、`"三十の二"`、`"３０"`。省くと目次を返す（`format` が `json` のときを除く）。`suppl_index` を渡さないときは本則の中だけを探す（[SPEC-EGOV-GET-LAW-042](#spec-egov-get-law-042)） |
+| `article`   | 任意 | 条番号。例: `"30"`、`"30の2"`、`"第30条の2"`、`"第三十条"`、`"三十の二"`、`"３０"`。省くと目次を返す（`format` が `json` のときを除く）。`suppl_index` を渡さないときは本則の中だけを探す（[SPEC-EGOV-GET-LAW-042](#spec-egov-get-law-042)）。`"前文"` を渡すと前文を返す（[SPEC-EGOV-GET-LAW-044](#spec-egov-get-law-044)） |
 | `paragraph` | 任意 | 項番号。1 以上の整数（[SPEC-EGOV-GET-LAW-036](#spec-egov-get-law-036)）。省くと条全体 |
 | `item`      | 任意 | 号番号。数値（`8`）か文字列（`"8"`・`"8の2"`・`"第8号の2"`・`"八の二"`）。枝番号の号は文字列で指定する。項が複数ある条では `paragraph` も指定する |
 | `format`    | 任意 | `markdown`（既定。条文）、`toc`（目次だけ）、`json`（構造化）                                                                                     |
 | `at`        | 任意 | 時点。`YYYY-MM-DD`（[SPEC-EGOV-GET-LAW-037](#spec-egov-get-law-037)）。その時点の条文を取る |
 | `suppl_index` | 任意 | 附則の番号。1 以上の整数（[SPEC-EGOV-GET-LAW-043](#spec-egov-get-law-043)）。`get_toc` の `suppl_provisions[].index`、`get_law_range` の `suppl_index` と同じ番号。渡すと `article` をその附則の中で探す |
+| `appendix` | 任意 | 附則の別表・様式・付録の番号。1 以上の整数。`suppl_index` と一緒に渡す（[SPEC-EGOV-GET-LAW-045](#spec-egov-get-law-045)）。`get_toc` の `suppl_provisions[].appendices[].index` と同じ番号 |
 
 ## 扱わないこと
 
@@ -50,6 +51,8 @@ houki-egov-mcp **v0.22.0** の `specs/current/get_law/spec.md` から自動生�
 - 通達・判例など e-Gov 以外の資料を返すこと（`OUT_OF_SCOPE` を返す）
 - 条文に解釈や判断を加えること
 - ルビの読みと傍点を文字列で返すこと（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)。読みは `get_law` の `format: "json"` の木で見る）
+- 本則の別表・別記・別図・様式・書式・付録を返すこと（appendix は suppl_index と一緒のときだけ受け付ける。[SPEC-EGOV-GET-LAW-045](#spec-egov-get-law-045)）
+- 前文の段落を 1 つだけ返すこと（前文は全体を返す。[SPEC-EGOV-GET-LAW-044](#spec-egov-get-law-044)）
 
 ## 処理の流れ
 
@@ -590,6 +593,53 @@ tools/list の inputSchema の `suppl_index` は `type: "integer"`、`minimum: 1
 例: `{ law_name: "消費税法", article: "100", suppl_index: 27 }` の `markdown` は `# 消費税法 附則(27) 第100条` で始まり、2 行目は `附則(27) 平成八年六月一四日法律第八二号（抄）`、3 行目は `（消費税法の一部改正に伴う経過措置）`。`{ law_name: "消費税法", article: "100", suppl_index: 27, format: "json" }` の `data.suppl_index` は `27`、`{ law_name: "消費税法", article: "30", format: "json" }` の `data.suppl_index` は `null`。`{ law_name: "消費税法", article: "100", suppl_index: 999 }` は `RANGE_NOT_FOUND`、`hint` に `附則は 168 本`（2026-10-03 の本数）。`{ law_name: "消費税法", suppl_index: 27 }` は `INVALID_ARGUMENT`。
 :::
 
+<a id="spec-egov-get-law-044"></a>
+
+### SPEC-EGOV-GET-LAW-044 `article: "前文"` で前文を返す
+
+::: details 詳細
+`article` が、前後の空白を除いて `前文` のときは、条番号として読まず（[SPEC-EGOV-GET-LAW-004](#spec-egov-get-law-004)・005 を使わず）、その法令の前文（e-Gov の `Preamble`）を返す。`search_fulltext` のヒットの `article_num: "前文"`（[SPEC-EGOV-SEARCH-FULLTEXT-004](/specs/houki-egov/search_fulltext#spec-egov-search-fulltext-004)）を、そのまま渡せる。
+
+- markdown の 1 行目は `# <法令名> 前文`。本文は、前文の段落を、段落ごとに空行で区切って並べる。2 つ目以降の段落にも項番号の行（[SPEC-EGOV-GET-LAW-015](#spec-egov-get-law-015)）は付けない。末尾の出典の行は [SPEC-EGOV-GET-LAW-021](#spec-egov-get-law-021) と同じ
+- json の `data` は、`article_num: "Preamble"`、`node` が前文のノード（`tag: "Preamble"`）、`paragraph_num: null`、`item_num: null`、`suppl_index: null`、`appendix: null`
+- `at` を渡すと、その時点の前文を返す（[SPEC-EGOV-GET-LAW-034](#spec-egov-get-law-034)）
+- `paragraph`・`item`・`suppl_index`・`appendix` のどれかを一緒に渡すと、法令を取らずに `INVALID_ARGUMENT`（`error: "前文には paragraph・item・suppl_index・appendix を付けられません"`）
+- 前文の無い法令では `ARTICLE_NOT_FOUND`（`error: "条文が見つかりません: 前文"`、`hint: "この法令に前文はありません"`、`next_actions` に `{ action: "get_toc", example: { law_name } }`）
+- `前文` 以外の書き方（`"前　文"`、`"Preamble"` など）は、今までどおり条番号として読む（読めなければ `INVALID_ARTICLE_NUM`）
+
+例（XML は 2026-12-14 JST に e-Gov 法令 API で確かめた。応答は見込み）: `{ law_name: "日本国憲法", article: "前文" }` の `markdown` は `# 日本国憲法 前文` で始まり、`日本国民は、正当に選挙された国会における代表者を通じて行動し、…` で始まる段落から、空行で区切った 4 つの段落が続き、`**第2項**` の行は無い。`{ law_name: "日本国憲法", article: "前文", format: "json" }` の `data.article_num` は `"Preamble"`、`data.node.tag` は `"Preamble"`。`{ law_name: "民法", article: "前文" }` は `ARTICLE_NOT_FOUND` で、`hint` は `この法令に前文はありません`。`{ law_name: "日本国憲法", article: "前文", paragraph: 2 }` は `INVALID_ARGUMENT`（v0.21.2 では、`{ law_name: "日本国憲法", article: "前文" }` は `INVALID_ARTICLE_NUM` だった。2026-12-14 21:59 JST に houki-egov-dev で確かめた。#132）。
+:::
+
+<a id="spec-egov-get-law-045"></a>
+
+### SPEC-EGOV-GET-LAW-045 `suppl_index` と `appendix` で、附則の別表・様式・付録を 1 つ返す
+
+::: details 詳細
+tools/list の inputSchema の `appendix` は `type: "integer"`、`minimum: 1` を持つ（[SPEC-EGOV-COMMON-ERRORS-023](/specs/houki-egov/common_errors#spec-egov-common-errors-023)。0・負の数・小数は `INVALID_ARGUMENT`）。`suppl_index` と `appendix` を渡すと、その番号の附則の中の、その番号の別表・様式・付録を 1 つ返す。番号は `get_toc` の `suppl_provisions[].appendices[].index`（[SPEC-EGOV-GET-TOC-032](/specs/houki-egov/get_toc#spec-egov-get-toc-032)）と同じで、`search_fulltext` の `article_num: "附則(<n>) 別表(<m>)"` の `<n>` を `suppl_index` に、`<m>` を `appendix` に渡す。
+
+- markdown の 1 行目は `# <法令名> 附則(<n>) 別表(<m>)`。2 行目に `附則(<n>) <改正法の法令番号、または 制定時><抄なら（抄）>`（[SPEC-EGOV-GET-LAW-043](#spec-egov-get-law-043) と同じ文）、3 行目に `<題><関係する条の表記>`（例: `附則別表（附則第二条関係）`）を置き、その後に本文を置く。様式と付録も、1 行目は `別表(<m>)` と書く（種類は 3 行目の題で分かる）
+- 本文の表は Markdown の表にする（[SPEC-EGOV-GET-LAW-016](#spec-egov-get-law-016) と同じ書き方）。表でない字は、要素ごとに 1 行にする。図は字にしない。本文に字が 1 つも無いとき（図だけの様式）は、本文の代わりに `（この様式は図だけです。図は list_attachments で探せます）` の 1 行を置く
+- json の `data` は、`article_num: null`、`node` がその要素のノード（`tag` は `SupplProvisionAppdxTable` / `SupplProvisionAppdxStyle` / `SupplProvisionAppdx`）、`suppl_index: <n>`、`appendix: <m>`、`paragraph_num: null`、`item_num: null`。`appendix` を渡さないときの `data.appendix` は `null`（キーは常に置く）
+- `appendix` を渡して `suppl_index` を渡さないときは、法令を取らずに `INVALID_ARGUMENT`（`error: "appendix を渡すときは suppl_index も渡してください"`、`hint: "appendix で取れるのは附則の別表・様式・付録です。本則の別表はこのツールでは取れません"`）
+- `appendix` と一緒に `article`・`paragraph`・`item` のどれかを渡すと、法令を取らずに `INVALID_ARGUMENT`（`error: "appendix を渡すときは article・paragraph・item を渡せません"`）
+- その番号の附則が無いときは `RANGE_NOT_FOUND`（[SPEC-EGOV-GET-LAW-043](#spec-egov-get-law-043) と同じ）
+- その附則にその番号の別表・様式・付録が無いときは `ARTICLE_NOT_FOUND`（`error: "条文が見つかりません: 附則(<n>) 別表(<m>)"`）。`hint` は、その附則に別表類が 1 件以上あれば `附則(<n>) の別表・様式・付録は <件数> 件です（appendix は 1〜<件数>）`、無ければ `附則(<n>) に別表・様式・付録はありません`。`next_actions` に `{ action: "get_law_range", example: { law_name, suppl_index: <n> } }` を入れる
+- `format` が `toc` のときは、`appendix` を使わない（[SPEC-EGOV-GET-LAW-033](#spec-egov-get-law-033)）
+- `suppl_index` だけを渡したときの `INVALID_ARGUMENT`（[SPEC-EGOV-GET-LAW-043](#spec-egov-get-law-043)）は、`appendix` も渡さないときのもので、変わらない
+
+例（XML は 2026-12-14 JST に e-Gov 法令 API で確かめた。応答は見込み）: `{ law_name: "運輸事業の振興の助成に関する法律施行規則", suppl_index: 1, appendix: 1 }` の `markdown` は、1 行目が `# 運輸事業の振興の助成に関する法律施行規則 附則(1) 別表(1)`、2 行目が `附則(1) 制定時`、3 行目が `附則別表（附則第二条関係）` で、その後の表に `| 営業用バスの標準軽油使用量 | １３，３２０リットル |` の行がある。同じ引数に `format: "json"` を足すと、`data.node.tag` は `"SupplProvisionAppdxTable"`、`data.suppl_index` は `1`、`data.appendix` は `1`。`{ …, suppl_index: 1, appendix: 2 }` は `ARTICLE_NOT_FOUND` で、`hint` は `附則(1) の別表・様式・付録は 1 件です（appendix は 1〜1）`。`{ …, suppl_index: 2, appendix: 1 }` は `ARTICLE_NOT_FOUND` で、`hint` は `附則(2) に別表・様式・付録はありません`。`{ …, appendix: 1 }` は `INVALID_ARGUMENT`（v0.21.2 では `appendix` は inputSchema に無く、附則の別表を返すツールが無かった。#132）。
+:::
+
+<a id="spec-egov-get-law-046"></a>
+
+### SPEC-EGOV-GET-LAW-046 目次を返すとき、前文がある法令は最初に `- 前文` の行を置く
+
+::: details 詳細
+目次を返すとき（[SPEC-EGOV-GET-LAW-017](#spec-egov-get-law-017)）、法令に前文があれば、目次の最初に `- 前文` の 1 行を置く。置く位置は `get_toc`（[SPEC-EGOV-GET-TOC-031](/specs/houki-egov/get_toc#spec-egov-get-toc-031)）と同じで、`## 本則` の節があるときはその見出しの前、無いときは本則の箇条書きの前。前文が無い法令では、この行を置かない。
+
+例: `{ law_name: "日本国憲法" }`（目次）の `markdown` は、`# 日本国憲法 — 目次` の次の箇条書きが `- 前文` で始まる。`{ law_name: "民法" }` の目次に `- 前文` の行は無い（v0.21.2 までは、日本国憲法の目次は第一章から始まっていた。#132）。
+:::
+
 ## 実装する人に向けた情報
 
 ここから下は、この機能を実装する人と、仕様の変更を追う人に向けた節です。使い方を知りたいだけなら、読まなくて構いません。
@@ -623,15 +673,15 @@ tools/list の inputSchema の `suppl_index` は `type: "integer"`、`minimum: 1
 ::: details 承認の履歴（10 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-12-16 | 次の版（未公開） | [前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）](https://github.com/shuji-bonji/houki-egov-mcp/blob/main/specs/changes/20261214-read-preamble-suppl-appendix/proposal.md) | [#137](https://github.com/shuji-bonji/houki-egov-mcp/pull/137) |
-| 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
-| 2026-10-03 | v0.18.0 | [法令名・条・委任先を、確かなときだけ 1 つに決める（段階 5 法令の引き当て）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.18.0/20261003-law-resolution/proposal.md) | [#95](https://github.com/shuji-bonji/houki-egov-mcp/pull/95) |
-| 2026-10-03 | v0.17.0 | [値の無いフィールドを null にし、meta の時点を常に返す（T4 応答の形）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.17.0/20261003-t4-response-shape/proposal.md) | [#91](https://github.com/shuji-bonji/houki-egov-mcp/pull/91) |
-| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
-| 2026-10-01 | v0.16.0 | [「見つからない」と「取得元の失敗」の code を分ける（T2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t2-error-codes/proposal.md) | [#85](https://github.com/shuji-bonji/houki-egov-mcp/pull/85) |
-| 2026-10-01 | v0.16.0 | [引数の検査を inputSchema に書き、丸めずに `INVALID_ARGUMENT` にする（T1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t1-argument-guards/proposal.md) | [#84](https://github.com/shuji-bonji/houki-egov-mcp/pull/84) |
-| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
-| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
+| 2026-12-16 | v0.22.0 | [前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.0/20261214-read-preamble-suppl-appendix/proposal.md) | [#137](https://github.com/shuji-bonji/houki-egov-mcp/pull/137) |
+| 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
+| 2026-10-03 | v0.18.0 | [法令名・条・委任先を、確かなときだけ 1 つに決める（段階 5 法令の引き当て）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.18.0/20261003-law-resolution/proposal.md) | [#95](https://github.com/shuji-bonji/houki-egov-mcp/pull/95) |
+| 2026-10-03 | v0.17.0 | [値の無いフィールドを null にし、meta の時点を常に返す（T4 応答の形）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.17.0/20261003-t4-response-shape/proposal.md) | [#91](https://github.com/shuji-bonji/houki-egov-mcp/pull/91) |
+| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
+| 2026-10-01 | v0.16.0 | [「見つからない」と「取得元の失敗」の code を分ける（T2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t2-error-codes/proposal.md) | [#85](https://github.com/shuji-bonji/houki-egov-mcp/pull/85) |
+| 2026-10-01 | v0.16.0 | [引数の検査を inputSchema に書き、丸めずに `INVALID_ARGUMENT` にする（T1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t1-argument-guards/proposal.md) | [#84](https://github.com/shuji-bonji/houki-egov-mcp/pull/84) |
+| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
+| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
 | 2026-09-28 | — | 初版 | [#50](https://github.com/shuji-bonji/houki-egov-mcp/pull/50) |
 :::
 
@@ -642,4 +692,4 @@ tools/list の inputSchema の `suppl_index` は `type: "integer"`、`minimum: 1
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [get_law のツールのページ（リファレンス）](/reference/mcp/houki-egov/get_law)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/get_law/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/get_law/spec.md)

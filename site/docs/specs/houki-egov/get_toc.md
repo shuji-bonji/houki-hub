@@ -8,14 +8,14 @@ description: "houki-egov-mcp の get_toc（法令の目次を、本則と附則�
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/get_toc/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `specs/current/get_toc/spec.md` から自動生成しました（仕様 ID 29 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.22.1** の `specs/current/get_toc/spec.md` から自動生成しました（仕様 ID 31 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 法令の目次を、本則と附則に分けて返す
 
 使いどころ・引数・実測の呼び出し例は、[ツールのページ](/reference/mcp/houki-egov/get_toc)にあります。
 
-最後に仕様が変わったのは v0.21.2 の「e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）」（2026-12-14 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+最後に仕様が変わったのは v0.22.0 の「前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）」（2026-12-16 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
 
 ## 利用者と得られる結果
 
@@ -45,6 +45,8 @@ houki-egov-mcp **v0.22.0** の `specs/current/get_toc/spec.md` から自動生�
 - `format` を選ぶこと（応答は markdown と構造化した目次の両方を常に返す）
 - 応答の大きさや文字数で目次を打ち切ること（`truncated` は `depth` で刈ったときだけ `true`。文字数の上限で打ち切るのは `get_law_range` の `range.truncated`）
 - ルビの読みと傍点を文字列で返すこと（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)。読みは `get_law` の `format: "json"` の木で見る）
+- 前文と、附則の別表・様式・付録の本文を返すこと（前文は get_law の article: "前文"、附則の別表は get_law_range の suppl_index か、get_law の suppl_index と appendix）
+- 本則の別表・別記・別図・様式・書式・付録を目次に出すこと
 
 ## 処理の流れ
 
@@ -423,6 +425,41 @@ tools/list の inputSchema の `depth` は `type: "integer"`、`minimum: 1` を�
 例: 編 > 章 > 節 > 条の法令に `depth: 2` を渡すと `truncated: true`、`truncated_by: "depth"`。同じ法令に `depth: 99` を渡すと条まで返して `truncated: false`、`truncated_by: null`。`depth` を省いても `truncated: false`、`truncated_by: null`。`suppl: "full", depth: 1` のように附則の中の目次も刈ったとき（[SPEC-EGOV-GET-TOC-019](#spec-egov-get-toc-019)）も、本則を刈っていれば `truncated_by: "depth"`。
 :::
 
+<a id="spec-egov-get-toc-031"></a>
+
+### SPEC-EGOV-GET-TOC-031 前文がある法令は、`preamble` と目次の 1 行でそのことを返す
+
+::: details 詳細
+応答に `preamble` を常に置く。法令に前文（e-Gov の `Preamble`）があるときは `{ paragraph_count: <前文の段落の数> }`、無いときは `null`。
+
+`markdown` は、前文があるとき、目次の最初に `- 前文` の 1 行を置く。附則を 1 本以上返すとき（`## 本則` の節があるとき。[SPEC-EGOV-GET-TOC-011](#spec-egov-get-toc-011)）は `## 本則` の見出しの前に、それ以外のときは本則の箇条書きの前に置く。前文が無いときは、この行を置かない。
+
+前文は `toc` に入れず、`node_count`（[SPEC-EGOV-GET-TOC-016](#spec-egov-get-toc-016)）にも数えない。`depth` を渡しても、`preamble` と `- 前文` の行は変わらない。前文の本文は `get_law` の `article: "前文"` で取る（[SPEC-EGOV-GET-LAW-044](/specs/houki-egov/get_law#spec-egov-get-law-044)）。
+
+例: `{ law_name: "日本国憲法" }` は `preamble: { paragraph_count: 4 }` を返し、`markdown` は `# 日本国憲法 — 目次` の次の箇条書きが `- 前文` で始まる。`{ law_name: "民法" }` は `preamble: null` で、`markdown` に `- 前文` の行は無い（v0.21.2 までは `preamble` のキーが無く、日本国憲法の目次は第一章から始まっていた。#132）。
+:::
+
+<a id="spec-egov-get-toc-032"></a>
+
+### SPEC-EGOV-GET-TOC-032 附則ごとに、別表・様式・付録の一覧を `appendices` で返す
+
+::: details 詳細
+`suppl_provisions` の各要素に、その附則が持つ別表（`SupplProvisionAppdxTable`）・様式（`SupplProvisionAppdxStyle`）・付録（`SupplProvisionAppdx`）の一覧を `appendices` で入れる。`appendices` は常に配列で、1 つも無い附則では空の配列。`suppl` が `list` でも `full` でも入れる。
+
+| フィールド | 内容 |
+| --- | --- |
+| `index` | 附則の中での番号（1 始まり）。その附則の別表を出現順に数え、続けて様式を出現順に、続けて付録を出現順に数える。`search_fulltext` が `附則(<n>) 別表(<m>)` と表示する `<m>`（[SPEC-EGOV-CLI-BULK-DOWNLOAD-037](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-037)）と同じで、`get_law` の `appendix` に渡せる |
+| `tag` | `SupplProvisionAppdxTable` / `SupplProvisionAppdxStyle` / `SupplProvisionAppdx` |
+| `title` | 題（例: `附則別表`、`附則第一号様式`、`附則付録第一`）。題が無ければ `null` |
+| `related_article` | 関係する条の表記（例: `（附則第二条関係）`）。無ければ `null` |
+
+`markdown` の附則の行（[SPEC-EGOV-GET-TOC-011](#spec-egov-get-toc-011)）は、`appendices` が 1 件以上のとき、`— 条 <N> 件`（または `— 項のみ`）の後ろに `・別表など <件数> 件` を付ける。改正法の題名（` ／ 改正法: …`）はその後ろ。`suppl: "full"` のときは、附則の中の条の行の後に、1 段下げて `- 別表(<index>) <題><関係する条の表記>` の行を、番号順に書く。
+
+`article_count`・`paragraph_only`・`children`、応答の `suppl.count`・`suppl.article_count` は、今までどおり条だけを数える。
+
+例（XML は 2026-12-14 JST に e-Gov 法令 API で確かめた。応答は見込み）: `{ law_name: "運輸事業の振興の助成に関する法律施行規則" }` の `suppl_provisions[0].appendices` は `[{ index: 1, tag: "SupplProvisionAppdxTable", title: "附則別表", related_article: "（附則第二条関係）" }]`、`suppl_provisions[1].appendices` は `[]`。`markdown` の附則の 1 行目は `- 附則(1) 制定時 — 条 2 件・別表など 1 件`。`suppl: "full"` では、その下の `  - 第2条 （経過措置）` の次に `  - 別表(1) 附則別表（附則第二条関係）` を書く。海洋汚染等及び海上災害の防止に関する法律施行規則の 84 本目の附則では、附則別表第一〜第四が `index` 1〜4、様式 5 つが `index` 5〜9（v0.21.2 までは `appendices` のキーが無く、附則の別表は目次に出なかった。#132）。
+:::
+
 ## 実装する人に向けた情報
 
 ここから下は、この機能を実装する人と、仕様の変更を追う人に向けた節です。使い方を知りたいだけなら、読まなくて構いません。
@@ -451,18 +488,18 @@ tools/list の inputSchema の `depth` は `type: "integer"`、`minimum: 1` を�
 ::: details 承認の履歴（13 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-12-16 | 次の版（未公開） | [前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）](https://github.com/shuji-bonji/houki-egov-mcp/blob/main/specs/changes/20261214-read-preamble-suppl-appendix/proposal.md) | [#137](https://github.com/shuji-bonji/houki-egov-mcp/pull/137) |
-| 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
-| 2026-10-12 | v0.21.0 | [`get_toc` の `truncated` に、刈った理由を示す `truncated_by` を添える（egov #121）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.21.0/20261012-toc-truncated-by/proposal.md) | [#122](https://github.com/shuji-bonji/houki-egov-mcp/pull/122) |
-| 2026-10-03 | v0.18.0 | [法令名・条・委任先を、確かなときだけ 1 つに決める（段階 5 法令の引き当て）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.18.0/20261003-law-resolution/proposal.md) | [#95](https://github.com/shuji-bonji/houki-egov-mcp/pull/95) |
-| 2026-10-03 | v0.17.0 | [README・使い方・tool description と実際の動きの食い違いを、行ごとに直す（T5 文書と実装の食い違い）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.17.0/20261003-t5-docs-mismatch/proposal.md) | [#92](https://github.com/shuji-bonji/houki-egov-mcp/pull/92) |
-| 2026-10-03 | v0.17.0 | [値の無いフィールドを null にし、meta の時点を常に返す（T4 応答の形）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.17.0/20261003-t4-response-shape/proposal.md) | [#91](https://github.com/shuji-bonji/houki-egov-mcp/pull/91) |
-| 2026-10-01 | v0.16.0 | [T1 の差分の書き残しを直す（和の型の message、max_chars の例、REMOVED を指す未決）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261002-t1-followups/proposal.md) | [#89](https://github.com/shuji-bonji/houki-egov-mcp/pull/89) |
-| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
-| 2026-10-01 | v0.16.0 | [「見つからない」と「取得元の失敗」の code を分ける（T2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t2-error-codes/proposal.md) | [#85](https://github.com/shuji-bonji/houki-egov-mcp/pull/85) |
-| 2026-10-01 | v0.16.0 | [引数の検査を inputSchema に書き、丸めずに `INVALID_ARGUMENT` にする（T1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t1-argument-guards/proposal.md) | [#84](https://github.com/shuji-bonji/houki-egov-mcp/pull/84) |
-| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
-| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
+| 2026-12-16 | v0.22.0 | [前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.0/20261214-read-preamble-suppl-appendix/proposal.md) | [#137](https://github.com/shuji-bonji/houki-egov-mcp/pull/137) |
+| 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
+| 2026-10-12 | v0.21.0 | [`get_toc` の `truncated` に、刈った理由を示す `truncated_by` を添える（egov #121）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.21.0/20261012-toc-truncated-by/proposal.md) | [#122](https://github.com/shuji-bonji/houki-egov-mcp/pull/122) |
+| 2026-10-03 | v0.18.0 | [法令名・条・委任先を、確かなときだけ 1 つに決める（段階 5 法令の引き当て）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.18.0/20261003-law-resolution/proposal.md) | [#95](https://github.com/shuji-bonji/houki-egov-mcp/pull/95) |
+| 2026-10-03 | v0.17.0 | [README・使い方・tool description と実際の動きの食い違いを、行ごとに直す（T5 文書と実装の食い違い）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.17.0/20261003-t5-docs-mismatch/proposal.md) | [#92](https://github.com/shuji-bonji/houki-egov-mcp/pull/92) |
+| 2026-10-03 | v0.17.0 | [値の無いフィールドを null にし、meta の時点を常に返す（T4 応答の形）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.17.0/20261003-t4-response-shape/proposal.md) | [#91](https://github.com/shuji-bonji/houki-egov-mcp/pull/91) |
+| 2026-10-01 | v0.16.0 | [T1 の差分の書き残しを直す（和の型の message、max_chars の例、REMOVED を指す未決）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261002-t1-followups/proposal.md) | [#89](https://github.com/shuji-bonji/houki-egov-mcp/pull/89) |
+| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
+| 2026-10-01 | v0.16.0 | [「見つからない」と「取得元の失敗」の code を分ける（T2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t2-error-codes/proposal.md) | [#85](https://github.com/shuji-bonji/houki-egov-mcp/pull/85) |
+| 2026-10-01 | v0.16.0 | [引数の検査を inputSchema に書き、丸めずに `INVALID_ARGUMENT` にする（T1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t1-argument-guards/proposal.md) | [#84](https://github.com/shuji-bonji/houki-egov-mcp/pull/84) |
+| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
+| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
 | 2026-09-28 | — | 初版 | [#50](https://github.com/shuji-bonji/houki-egov-mcp/pull/50) |
 :::
 
@@ -473,4 +510,4 @@ tools/list の inputSchema の `depth` は `type: "integer"`、`minimum: 1` を�
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [get_toc のツールのページ（リファレンス）](/reference/mcp/houki-egov/get_toc)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/get_toc/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/get_toc/spec.md)

@@ -8,14 +8,14 @@ description: "houki-egov-mcp の get_law_range（編・章・節、または附�
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/get_law_range/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `specs/current/get_law_range/spec.md` から自動生成しました（仕様 ID 35 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.22.1** の `specs/current/get_law_range/spec.md` から自動生成しました（仕様 ID 37 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 編・章・節、または附則 1 本を範囲にして、条を本文ごと返す
 
 使いどころ・引数・実測の呼び出し例は、[ツールのページ](/reference/mcp/houki-egov/get_law_range)にあります。
 
-最後に仕様が変わったのは v0.21.2 の「e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）」（2026-12-14 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+最後に仕様が変わったのは v0.22.0 の「前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）」（2026-12-16 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
 
 ## 利用者と得られる結果
 
@@ -38,7 +38,7 @@ houki-egov-mcp **v0.22.0** の `specs/current/get_law_range/spec.md` から自�
 | `subsection`   | 任意 | 款の番号                                                                                                     |
 | `division`     | 任意 | 目の番号                                                                                                     |
 | `path`         | 任意 | 範囲のパス。`get_toc` の `toc[].path` をそのまま渡せる。例: `"Part3/Chapter2"`                               |
-| `suppl_index`  | 任意 | 附則の番号。1 以上の整数（[SPEC-EGOV-GET-LAW-RANGE-030](#spec-egov-get-law-range-030)）。`get_toc` の `suppl_provisions[].index` と同じ |
+| `suppl_index`  | 任意 | 附則の番号。1 以上の整数（[SPEC-EGOV-GET-LAW-RANGE-030](#spec-egov-get-law-range-030)）。`get_toc` の `suppl_provisions[].index` と同じ。附則の別表・様式・付録も条の後に返す（[SPEC-EGOV-GET-LAW-RANGE-036](#spec-egov-get-law-range-036)） |
 | `from_article` | 任意 | 範囲の中のこの条から返す。前の応答の `next_from_article` を渡す。例: `"561"`、`"548の4"`、`"第五百六十一条"` |
 | `max_chars`    | 任意 | 返す条本文の文字数の上限。既定 30,000、2,000〜120,000                                                        |
 | `at`           | 任意 | 時点指定（`YYYY-MM-DD`。[SPEC-EGOV-GET-LAW-RANGE-031](#spec-egov-get-law-range-031)） |
@@ -53,6 +53,9 @@ houki-egov-mcp **v0.22.0** の `specs/current/get_law_range/spec.md` から自�
 - 範囲の目次だけを返すこと（目次は `get_toc`）
 - `format` を選ぶこと（応答は markdown と `range`・`articles` の両方を常に返す）
 - ルビの読みと傍点を文字列で返すこと（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)。読みは `get_law` の `format: "json"` の木で見る）
+- 本則の範囲に、別表・別記・別図・様式・書式・付録を入れること（入れるのは suppl_index の範囲の、附則の別表・様式・付録だけ。[SPEC-EGOV-GET-LAW-RANGE-036](#spec-egov-get-law-range-036)）
+- 附則の別表・様式・付録を途中で打ち切ること、条より先に返すこと（[SPEC-EGOV-GET-LAW-RANGE-037](#spec-egov-get-law-range-037)）
+- 前文を返すこと（get_law の article: "前文"）
 
 ## 処理の流れ
 
@@ -486,6 +489,41 @@ tools/list の inputSchema の `suppl_index` は `type: "integer"`、`minimum: 1
 例: `{ law_name: "消費税法", chapter: 1, at: "2000-01-01" }` は `code: "INVALID_ARGUMENT"`、`detail.issues: [{ path: "at", message: "e-Gov が受け付ける時点の範囲の外です" }]`。
 :::
 
+<a id="spec-egov-get-law-range-036"></a>
+
+### SPEC-EGOV-GET-LAW-RANGE-036 `suppl_index` の範囲は、条の後に附則の別表・様式・付録を入れる
+
+::: details 詳細
+`suppl_index` で附則 1 本を範囲にしたとき（[SPEC-EGOV-GET-LAW-RANGE-012](#spec-egov-get-law-range-012)）、その附則が持つ別表（`SupplProvisionAppdxTable`）・様式（`SupplProvisionAppdxStyle`）・付録（`SupplProvisionAppdx`）を、条の節の後に、番号順に入れる。条を持たず項だけの附則（[SPEC-EGOV-GET-LAW-RANGE-013](#spec-egov-get-law-range-013)）では、項の本文の後に入れる。番号は `get_toc` の `suppl_provisions[].appendices[].index`（[SPEC-EGOV-GET-TOC-032](/specs/houki-egov/get_toc#spec-egov-get-toc-032)）と同じ。
+
+- `markdown` の節は、見出しが `## 別表(<m>) <題><関係する条の表記>`（例: `## 別表(1) 附則別表（附則第二条関係）`）で、本文の書き方は `get_law` の `appendix`（[SPEC-EGOV-GET-LAW-045](/specs/houki-egov/get_law#spec-egov-get-law-045)）と同じ（表は Markdown の表、図は字にしない、字が無ければ `（この様式は図だけです。図は list_attachments で探せます）`）
+- 応答の `range.appendices` に、その附則の別表類の一覧を番号順に入れる。要素は `index`・`tag`・`title`・`related_article`（[SPEC-EGOV-GET-TOC-032](/specs/houki-egov/get_toc#spec-egov-get-toc-032) と同じ）と、本文を `markdown` に入れたかどうかの `returned`（`true` / `false`）
+- `range.appendices` は常に配列にする。別表類の無い附則と、本則の範囲（`path`、編・章・節の番号）では空の配列。本則の範囲には、別表類の節を入れない
+- `range.body_chars` は、条の節と別表類の節を合わせた文字数にする。`range.article_count`・`range.returned_count`・`articles` は、今までどおり条だけを数える
+- `range.appendices` が 1 件以上のとき、`range.note`（と `markdown` の末尾の同じ行。[SPEC-EGOV-GET-LAW-RANGE-026](#spec-egov-get-law-range-026)）の、本文の文字数の文の前に、`附則の別表など <件数> 件のうち <返した数> 件を返しました` の文を足す
+
+例（XML は 2026-12-14 JST に e-Gov 法令 API で確かめた。応答は見込み）: `{ law_name: "運輸事業の振興の助成に関する法律施行規則", suppl_index: 1 }` の `markdown` は、`## 第1条`・`## 第2条` の節の後に `## 別表(1) 附則別表（附則第二条関係）` の節を持ち、その表に `| 営業用バスの標準軽油使用量 | １３，３２０リットル |` の行がある。`range.appendices` は `[{ index: 1, tag: "SupplProvisionAppdxTable", title: "附則別表", related_article: "（附則第二条関係）", returned: true }]`、`range.article_count` は 2 のまま、`range.note` に `附則の別表など 1 件のうち 1 件を返しました` を含む。`{ law_name: "排水基準を定める省令", suppl_index: 6 }`（項だけの附則）は、項 4 件の本文の後に `## 別表(1) 附則別表` の節を持つ。`{ law_name: "民法", path: "Part1/Chapter1" }` の `range.appendices` は `[]`（v0.21.2 では、どちらの附則も別表を返さず、`range.appendices` のキーは無かった。2026-12-14 18:04 JST に houki-egov-dev で確かめた。#132）。
+:::
+
+<a id="spec-egov-get-law-range-037"></a>
+
+### SPEC-EGOV-GET-LAW-RANGE-037 附則の別表・様式・付録は文字数の上限に収まる分だけ入れ、入らなかったものは `get_law` での取り方を返す
+
+::: details 詳細
+[SPEC-EGOV-GET-LAW-RANGE-036](#spec-egov-get-law-range-036) の別表類の節は、条の節と合わせた文字数が `max_chars` を超えない範囲で入れる。
+
+- 条を文字数の上限で打ち切ったとき（`range.truncated` が `true`。[SPEC-EGOV-GET-LAW-RANGE-008](#spec-egov-get-law-range-008)）は、別表類を 1 件も入れない。別表類は条の後に置くので、`from_article` で続きを取り、範囲の最後の条まで返した呼び出しで入る
+- 条を最後まで返したときは、別表類を番号順に入れ、節を足すと `max_chars` を超えるものの手前で止める。別表類の途中では切らず、止めた後の別表類は、小さくても入れない
+- 条も項の本文も無く、返す本文が 1 文字も無い附則では、1 件目の別表類だけは `max_chars` を超えても入れる（空の応答を返さないため。[SPEC-EGOV-GET-LAW-RANGE-010](#spec-egov-get-law-range-010) と同じ考え方）
+- 入れなかった別表類は、`range.appendices[].returned` を `false` にする
+- 入れなかった別表類が 1 件以上あるときは、`range.note` の別表類の文の後に `入り切らなかった別表は、get_law に suppl_index と appendix を付けて 1 つずつ取れます` を足し、`range.next_actions` に、入れなかった別表類ごと（番号順に先頭の 5 件まで）の `{ action: "get_law", reason: "附則(<n>) の別表(<m>)（<題>）を取れます", example: { law_name, suppl_index: <n>, appendix: <m> } }` を入れる。`at` を渡していれば `example` に同じ `at` を入れる。条の続きの案内（[SPEC-EGOV-GET-LAW-RANGE-008](#spec-egov-get-law-range-008)）があるときは、その後ろに並べる
+- `range.truncated` と `range.next_from_article` は、今までどおり条の打ち切りだけを表す。別表類を入れ切れなかっただけでは `range.truncated` は `false` のまま
+
+例（説明のために作った附則。条 2 件で本文 600 文字、別表(1) の節が 900 文字、別表(2) の節が 2,500 文字、別表(3) の節が 300 文字）: `max_chars: 2000` で取ると、条 2 件と別表(1) を返し、`range.truncated` は `false`、`range.appendices` の `returned` は `[true, false, false]`、`range.note` に `附則の別表など 3 件のうち 1 件を返しました` と `入り切らなかった別表は、get_law に suppl_index と appendix を付けて 1 つずつ取れます` を含み、`range.next_actions` は `[{ action: "get_law", example: { law_name, suppl_index: 1, appendix: 2 } }, { action: "get_law", example: { law_name, suppl_index: 1, appendix: 3 } }]`（`reason` 付き）。同じ附則の条が上限で打ち切られたとき（`range.truncated: true`）は、`returned` は 3 件とも `false` で、`range.next_actions` の 1 件目は `from_article` を付けた `get_law_range`。
+
+e-Gov の全件の zip（2026-12-14 JST）では、別表類を持つ附則は 918 本で、別表類の合計が 30,000 字（`max_chars` の既定）を超える附則は 81 本、120,000 字（`max_chars` の上限）を超える附則は無く、最大は 82,481 字だった。
+:::
+
 ## 実装する人に向けた情報
 
 ここから下は、この機能を実装する人と、仕様の変更を追う人に向けた節です。使い方を知りたいだけなら、読まなくて構いません。
@@ -515,16 +553,16 @@ tools/list の inputSchema の `suppl_index` は `type: "integer"`、`minimum: 1
 ::: details 承認の履歴（11 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-12-16 | 次の版（未公開） | [前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）](https://github.com/shuji-bonji/houki-egov-mcp/blob/main/specs/changes/20261214-read-preamble-suppl-appendix/proposal.md) | [#137](https://github.com/shuji-bonji/houki-egov-mcp/pull/137) |
-| 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
-| 2026-10-03 | v0.18.0 | [法令名・条・委任先を、確かなときだけ 1 つに決める（段階 5 法令の引き当て）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.18.0/20261003-law-resolution/proposal.md) | [#95](https://github.com/shuji-bonji/houki-egov-mcp/pull/95) |
-| 2026-10-03 | v0.17.0 | [値の無いフィールドを null にし、meta の時点を常に返す（T4 応答の形）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.17.0/20261003-t4-response-shape/proposal.md) | [#91](https://github.com/shuji-bonji/houki-egov-mcp/pull/91) |
-| 2026-10-01 | v0.16.0 | [T1 の差分の書き残しを直す（和の型の message、max_chars の例、REMOVED を指す未決）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261002-t1-followups/proposal.md) | [#89](https://github.com/shuji-bonji/houki-egov-mcp/pull/89) |
-| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
-| 2026-10-01 | v0.16.0 | [「見つからない」と「取得元の失敗」の code を分ける（T2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t2-error-codes/proposal.md) | [#85](https://github.com/shuji-bonji/houki-egov-mcp/pull/85) |
-| 2026-10-01 | v0.16.0 | [引数の検査を inputSchema に書き、丸めずに `INVALID_ARGUMENT` にする（T1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t1-argument-guards/proposal.md) | [#84](https://github.com/shuji-bonji/houki-egov-mcp/pull/84) |
-| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
-| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
+| 2026-12-16 | v0.22.0 | [前文と、附則の別表・様式・付録を、get_toc・get_law・get_law_range で読めるようにする（egov #132）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.0/20261214-read-preamble-suppl-appendix/proposal.md) | [#137](https://github.com/shuji-bonji/houki-egov-mcp/pull/137) |
+| 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
+| 2026-10-03 | v0.18.0 | [法令名・条・委任先を、確かなときだけ 1 つに決める（段階 5 法令の引き当て）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.18.0/20261003-law-resolution/proposal.md) | [#95](https://github.com/shuji-bonji/houki-egov-mcp/pull/95) |
+| 2026-10-03 | v0.17.0 | [値の無いフィールドを null にし、meta の時点を常に返す（T4 応答の形）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.17.0/20261003-t4-response-shape/proposal.md) | [#91](https://github.com/shuji-bonji/houki-egov-mcp/pull/91) |
+| 2026-10-01 | v0.16.0 | [T1 の差分の書き残しを直す（和の型の message、max_chars の例、REMOVED を指す未決）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261002-t1-followups/proposal.md) | [#89](https://github.com/shuji-bonji/houki-egov-mcp/pull/89) |
+| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
+| 2026-10-01 | v0.16.0 | [「見つからない」と「取得元の失敗」の code を分ける（T2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t2-error-codes/proposal.md) | [#85](https://github.com/shuji-bonji/houki-egov-mcp/pull/85) |
+| 2026-10-01 | v0.16.0 | [引数の検査を inputSchema に書き、丸めずに `INVALID_ARGUMENT` にする（T1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t1-argument-guards/proposal.md) | [#84](https://github.com/shuji-bonji/houki-egov-mcp/pull/84) |
+| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
+| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
 | 2026-09-28 | — | 初版 | [#50](https://github.com/shuji-bonji/houki-egov-mcp/pull/50) |
 :::
 
@@ -535,4 +573,4 @@ tools/list の inputSchema の `suppl_index` は `type: "integer"`、`minimum: 1
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [get_law_range のツールのページ（リファレンス）](/reference/mcp/houki-egov/get_law_range)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/get_law_range/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/get_law_range/spec.md)

@@ -8,14 +8,14 @@ description: "houki-egov-mcp の search_fulltext（法令の条文本文をキ�
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/search_fulltext/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `specs/current/search_fulltext/spec.md` から自動生成しました（仕様 ID 42 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.22.1** の `specs/current/search_fulltext/spec.md` から自動生成しました（仕様 ID 43 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 法令の条文本文をキーワードで横断検索する
 
 使いどころ・引数・実測の呼び出し例は、[ツールのページ](/reference/mcp/houki-egov/search_fulltext)にあります。
 
-最後に仕様が変わったのは v0.20.0 の「ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）」（2026-10-04 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
+最後に仕様が変わったのは v0.22.1 の「取り込んだ本文の字を、XML に書かれた順に並べる（egov #134）」（2026-12-17 承認）です。それまでの経緯は[承認の履歴](#承認の履歴)にあります。
 
 ## 利用者と得られる結果
 
@@ -45,6 +45,7 @@ houki-egov-mcp **v0.22.0** の `specs/current/search_fulltext/spec.md` から自
 - 1 文字の語で探すこと
 - 前の版（施行済みで置き換わった版）や未施行の版の条を探すこと、時点を指定して探すこと
 - 部分一致以外の探し方（似た語・読み仮名・同義語）。展開するのは略称辞書にある略称・通称から正式名称への 1 つだけ
+- 0.21.2 までに取り込んだ DB で、前文・附則の別表・書式・付録を探すこと（入れ直すまで当たらない。入れ直しは [SPEC-EGOV-SEARCH-FULLTEXT-045](#spec-egov-search-fulltext-045) が案内する）
 
 ## 処理の流れ
 
@@ -99,8 +100,10 @@ flowchart TD
 | `freshness`                                        | DB の鮮度（[SPEC-EGOV-SEARCH-FULLTEXT-023](#spec-egov-search-fulltext-023)）                                  |
 | `filters`                                          | `law_type`（渡した値か `null`）と `domain`（[SPEC-EGOV-SEARCH-FULLTEXT-022](#spec-egov-search-fulltext-022)） |
 | `expanded_keywords` / `law_scope` / `short_tokens` | 該当するときだけ付く（[SPEC-EGOV-SEARCH-FULLTEXT-007](#spec-egov-search-fulltext-007)・012・017〜021）        |
+| `ingest`                                           | DB の取り込みの版（[SPEC-EGOV-SEARCH-FULLTEXT-045](#spec-egov-search-fulltext-045)）                          |
+| `note` / `next_actions`                            | 取り込みが古い DB を引いたときだけ付く（[SPEC-EGOV-SEARCH-FULLTEXT-045](#spec-egov-search-fulltext-045)）     |
 
-例: 消費税法の第30条と第30条の2に「適格請求書」がある DB で `{ keyword: "適格請求書" }` を渡すと、`source: "bulk"`、`count: 2`、`hits[0].law_title: "消費税法"` を返す。
+例: 消費税法の第30条と第30条の2に「適格請求書」がある DB で `{ keyword: "適格請求書" }` を渡すと、`source: "bulk"`、`count: 2`、`hits[0].law_title: "消費税法"` を返す。0.22.1 の `--bulk-download-everything` で作った DB なら、`ingest` は `{ db_version: 5, current_version: 5, outdated: false }` で、`note` と `next_actions` のキーは無い（v0.21.2 までは `ingest` のキーが無かった。0.22.0 では、0.22.0 で作った DB が `{ db_version: 4, current_version: 4, outdated: false }` だった）。
 :::
 
 <a id="spec-egov-search-fulltext-002"></a>
@@ -146,13 +149,15 @@ flowchart TD
 ::: details 詳細
 `hits[].article_num` は次の形で返す。
 
+- 前文（[SPEC-EGOV-CLI-BULK-DOWNLOAD-036](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-036) の `Preamble` の行）: `前文`
 - 本則: `30`、枝番号は `30の2`
 - 条を持たず段落だけの本則（[SPEC-EGOV-CLI-BULK-DOWNLOAD-027](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-027) の `MainProvision` の行）: `本則`
 - 附則: `附則(<法令の中での附則の通し番号>) <条番号>`。例: `附則(3) 1`、`附則(137) 51の2`
 - 条を持たず段落だけの附則: `附則(<n>)`（[SPEC-EGOV-SEARCH-FULLTEXT-041](#spec-egov-search-fulltext-041)）
-- 別表: `別表(<番号>)`。例: `別表(2)`
+- 附則の別表・様式・付録（[SPEC-EGOV-CLI-BULK-DOWNLOAD-037](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-037) の `Suppl<n>_Appendix<m>` の行）: `附則(<法令の中での附則の通し番号>) 別表(<附則の中での番号>)`。例: `附則(1) 別表(1)`。様式と付録も `別表(<番号>)` と書く（題は `caption` に入る）
+- 別表: `別表(<番号>)`。例: `別表(2)`。別記・別図・様式・書式・付録もこの形（[SPEC-EGOV-CLI-BULK-DOWNLOAD-012](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-012)・038。題は `caption` に入る）
 
-例: 改暦ノ布告の本則の行に当たったヒットは `article_num: "本則"`、`caption: null`、`chapter_path: null`。
+例: 改暦ノ布告の本則の行に当たったヒットは `article_num: "本則"`、`caption: null`、`chapter_path: null`。日本国憲法の前文に当たったヒットは `article_num: "前文"`、`caption: null`、`chapter_path: "前文"`。運輸事業の振興の助成に関する法律施行規則の 1 本目の附則の別表に当たったヒットは `article_num: "附則(1) 別表(1)"`、`caption: "附則別表"`、`chapter_path: "附　則"`（どちらも 0.22.0 で入れ直した DB での見込み。v0.21.2 までは、前文と附則の別表は DB に無く、ヒットしなかった）。
 :::
 
 <a id="spec-egov-search-fulltext-005"></a>
@@ -610,6 +615,41 @@ DB を引かずに `search_law` に切り替えたとき（[SPEC-EGOV-SEARCH-FUL
 - `HOUKI_EGOV_DB_PATH` に既存のフォルダー `/tmp/d` を指定したとき: `note` は `ローカル DB (/tmp/d) を開けなかったため、` で始まり、`--bulk-download-everything` を含まず、`next_actions` は `search_law` の 1 件だけ（v0.19.x では `bulk DB を開けなかったため` で始まり、`--bulk-download-everything` を案内していた。`--bulk-download-everything` もこの DB では取得の前に止まる。[SPEC-EGOV-CLI-BULK-DOWNLOAD-029](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-029)）
 :::
 
+<a id="spec-egov-search-fulltext-045"></a>
+
+### SPEC-EGOV-SEARCH-FULLTEXT-045 houki-egov-mcp を更新する前に取り込んだ DB を引いたときは、結果を返したうえで入れ直しを案内する
+
+::: details 詳細
+`source: "bulk"` の応答には、常に `ingest` を入れる。
+
+| フィールド | 内容 |
+| --- | --- |
+| `ingest.db_version` | DB に記録された取り込みの版（整数。[SPEC-EGOV-DB-SCHEMA-030](/specs/houki-egov/db_schema#spec-egov-db-schema-030)）。記録が無いとき、記録が整数として読めないときは `null` |
+| `ingest.current_version` | この houki-egov-mcp の取り込みの版（0.22.0 は 4、0.22.1 は 5。[SPEC-EGOV-CLI-BULK-DOWNLOAD-039](/specs/houki-egov/cli_bulk_download#spec-egov-cli-bulk-download-039)・040） |
+| `ingest.outdated` | `db_version` が `null` か、`current_version` より小さいとき `true`。それ以外は `false` |
+
+`ingest.outdated` が `true` のときは、DB を引いた結果（`hits` など）を今までどおり返したうえで、応答に次の 2 つを足す。`search_law` には切り替えない（`source` は `bulk` のまま）。
+
+- `note`: ``このローカル DB (<パス>) は、houki-egov-mcp を更新する前に取り込んだものです。今の houki-egov-mcp なら探せる部分が入っていなかったり、本文が前の形のままだったりすることがあります。`<コマンド>` を 1 回実行すると、取り込み直して解消します（全件の zip 約 290 MB を取得し、10 分ほどかかります）``
+- `next_actions`: `[{ action: "bulk_download_everything", reason: "ローカル DB を今の houki-egov-mcp で取り込み直すと、検索に出ない部分が無くなります", example: { command: "<コマンド>" } }]`
+
+`<パス>` は引いた DB のパス（[SPEC-EGOV-SEARCH-FULLTEXT-042](#spec-egov-search-fulltext-042) の形）、`<コマンド>` は `--bulk-download-everything` を付けた案内のコマンド（[SPEC-EGOV-DB-SCHEMA-029](/specs/houki-egov/db_schema#spec-egov-db-schema-029)）。`note` の文には、取り込みの版の数字を入れない（数字は `ingest` に入れる。`note` は LLM が利用者にそのまま伝えることがあるため、起きていることと、することだけを書く）。
+
+`ingest.outdated` が `false` のとき（`db_version` が `current_version` と同じか、それより大きいとき）は、`note` と `next_actions` のキーを置かない。`db_version` のほうが大きいのは、新しい houki-egov-mcp で作った DB を古い版で引いたときで、利用者がすることは無い。
+
+ヒットが 0 件のときも、1 件以上のときも、同じ文を返す。`freshness.warning`（最後の同期から日がたっていることの警告。[SPEC-EGOV-SEARCH-FULLTEXT-023](#spec-egov-search-fulltext-023)）とは別のもので、両方が付くことがある。`search_law` に切り替えた応答（`source: "api-fallback"`）には `ingest` を置かない（DB を引いていないため）。このツールは、取り込みの版の記録を作らず、書き換えない（[SPEC-EGOV-SEARCH-FULLTEXT-039](#spec-egov-search-fulltext-039)）。
+
+例（ホームディレクトリが `/Users/bonji`、環境変数を付けずに起動）:
+
+- 0.21.2 で作った DB（取り込みの版の記録が無い）で `{ keyword: "民法 不法行為" }` を呼ぶと、`source: "bulk"`、`hits` は今までどおり、`ingest` は `{ db_version: null, current_version: 5, outdated: true }`、`note` は ``このローカル DB (~/.cache/houki-egov-mcp/laws.db) は、houki-egov-mcp を更新する前に取り込んだものです。`` で始まり `npx -y @shuji-bonji/houki-egov-mcp@latest --bulk-download-everything` を含む、`next_actions[0].action` は `bulk_download_everything`、`next_actions[0].example.command` は `npx -y @shuji-bonji/houki-egov-mcp@latest --bulk-download-everything`
+- 同じ DB で `{ keyword: "営業用バスの標準軽油使用量" }`（附則別表の中の語）を呼ぶと、`count: 0` で、`ingest`・`note`・`next_actions` は上と同じ
+- 0.22.0 の `--bulk-download-everything` で作った DB（記録が `4`）を 0.22.1 で引くと、`ingest` は `{ db_version: 4, current_version: 5, outdated: true }` で、`note` と `next_actions` は上と同じ
+- 0.22.1 の `--bulk-download-everything` で入れ直した DB では、`ingest` は `{ db_version: 5, current_version: 5, outdated: false }` で、`note` と `next_actions` のキーは無い
+- 記録が `6` の DB（取り込みの版が 6 の houki-egov-mcp で作った DB）を 0.22.1 で引くと、`ingest` は `{ db_version: 6, current_version: 5, outdated: false }` で、`note` と `next_actions` のキーは無い
+
+v0.21.2 までは、取り込みのしかたが変わる前に作った DB を引いても、応答に何も出なかった。0.21.0 以前に作った DB を 0.21.1・0.21.2 で引くと、`{ keyword: "民法 心裡留保" }` が当たらない理由を応答から知ることができなかった（#124・#133）。
+:::
+
 ## 実装する人に向けた情報
 
 ここから下は、この機能を実装する人と、仕様の変更を追う人に向けた節です。使い方を知りたいだけなら、読まなくて構いません。
@@ -634,21 +674,22 @@ DB を引かずに `search_law` に切り替えたとき（[SPEC-EGOV-SEARCH-FUL
 
 この機能の仕様が、いつ、どの変更で承認されたかを新しい順に並べています。各リポジトリの `npx spec-ids history search_fulltext` と同じ内容です。変更の名前から、変更の理由と前後の振る舞いを書いた文書（GitHub）を開けます。
 
-::: details 承認の履歴（13 件）
+::: details 承認の履歴（14 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-12-16 | 次の版（未公開） | [前文・附則の別表・書式・付録を全文検索の DB に取り込み、取り込みが古い DB を引いたときは入れ直しを案内する（egov #132・#133）](https://github.com/shuji-bonji/houki-egov-mcp/blob/main/specs/changes/20261214-ingest-preamble-appendix/proposal.md) | [#136](https://github.com/shuji-bonji/houki-egov-mcp/pull/136) |
-| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
-| 2026-10-03 | v0.19.0 | [段落だけの附則の表示と、数値の環境変数の検査（段階 5 DB と CLI の追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.19.0/20261003-db-cli-followup/proposal.md) | [#103](https://github.com/shuji-bonji/houki-egov-mcp/pull/103) |
-| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
-| 2026-10-03 | v0.18.0 | [law_type の勅令の値を e-Gov に揃え、条の無い参照から get_toc を案内する（段階 5 追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.18.0/20261003-law-type-and-reference-actions/proposal.md) | [#99](https://github.com/shuji-bonji/houki-egov-mcp/pull/99) |
-| 2026-10-03 | v0.18.0 | [検索の件数・0 件の案内・通称の展開・管轄外の略称、法令種別の解説、附則の別表の図の置き場所（段階 5 検索と解説と添付）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.18.0/20261003-search-explain-attachment/proposal.md) | [#96](https://github.com/shuji-bonji/houki-egov-mcp/pull/96) |
-| 2026-10-01 | v0.16.0 | [T1 の差分の書き残しを直す（和の型の message、max_chars の例、REMOVED を指す未決）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261002-t1-followups/proposal.md) | [#89](https://github.com/shuji-bonji/houki-egov-mcp/pull/89) |
-| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
-| 2026-10-01 | v0.16.0 | [「見つからない」と「取得元の失敗」の code を分ける（T2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t2-error-codes/proposal.md) | [#85](https://github.com/shuji-bonji/houki-egov-mcp/pull/85) |
-| 2026-10-01 | v0.16.0 | [引数の検査を inputSchema に書き、丸めずに `INVALID_ARGUMENT` にする（T1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.16.0/20261001-t1-argument-guards/proposal.md) | [#84](https://github.com/shuji-bonji/houki-egov-mcp/pull/84) |
-| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
-| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
+| 2026-12-17 | v0.22.1 | [取り込んだ本文の字を、XML に書かれた順に並べる（egov #134）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.1/20261217-ingest-document-order/proposal.md) | [#141](https://github.com/shuji-bonji/houki-egov-mcp/pull/141) |
+| 2026-12-16 | v0.22.0 | [前文・附則の別表・書式・付録を全文検索の DB に取り込み、取り込みが古い DB を引いたときは入れ直しを案内する（egov #132・#133）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.22.0/20261214-ingest-preamble-appendix/proposal.md) | [#136](https://github.com/shuji-bonji/houki-egov-mcp/pull/136) |
+| 2026-10-04 | v0.20.0 | [ローカル DB の場所を、応答・起動時のログ・`--status` で確かめられるようにする（egov #108・#110、T6）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.20.0/20261004-db-location/proposal.md) | [#114](https://github.com/shuji-bonji/houki-egov-mcp/pull/114) |
+| 2026-10-03 | v0.19.0 | [段落だけの附則の表示と、数値の環境変数の検査（段階 5 DB と CLI の追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.19.0/20261003-db-cli-followup/proposal.md) | [#103](https://github.com/shuji-bonji/houki-egov-mcp/pull/103) |
+| 2026-10-03 | v0.19.0 | [ローカル DB の版の扱い・作る入口・取り込みと同期の記録・CLI の引数（段階 5 DB と CLI）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.19.0/20261003-db-cli/proposal.md) | [#100](https://github.com/shuji-bonji/houki-egov-mcp/pull/100) |
+| 2026-10-03 | v0.18.0 | [law_type の勅令の値を e-Gov に揃え、条の無い参照から get_toc を案内する（段階 5 追加分）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.18.0/20261003-law-type-and-reference-actions/proposal.md) | [#99](https://github.com/shuji-bonji/houki-egov-mcp/pull/99) |
+| 2026-10-03 | v0.18.0 | [検索の件数・0 件の案内・通称の展開・管轄外の略称、法令種別の解説、附則の別表の図の置き場所（段階 5 検索と解説と添付）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.18.0/20261003-search-explain-attachment/proposal.md) | [#96](https://github.com/shuji-bonji/houki-egov-mcp/pull/96) |
+| 2026-10-01 | v0.16.0 | [T1 の差分の書き残しを直す（和の型の message、max_chars の例、REMOVED を指す未決）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261002-t1-followups/proposal.md) | [#89](https://github.com/shuji-bonji/houki-egov-mcp/pull/89) |
+| 2026-10-01 | v0.16.0 | [全角・半角・ダッシュ類の揃え方を houki-abbreviations 0.7.0 に一本化する（T3）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t3-normalize/proposal.md) | [#86](https://github.com/shuji-bonji/houki-egov-mcp/pull/86) |
+| 2026-10-01 | v0.16.0 | [「見つからない」と「取得元の失敗」の code を分ける（T2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t2-error-codes/proposal.md) | [#85](https://github.com/shuji-bonji/houki-egov-mcp/pull/85) |
+| 2026-10-01 | v0.16.0 | [引数の検査を inputSchema に書き、丸めずに `INVALID_ARGUMENT` にする（T1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.16.0/20261001-t1-argument-guards/proposal.md) | [#84](https://github.com/shuji-bonji/houki-egov-mcp/pull/84) |
+| 2026-09-28 | v0.15.2 | [テストが無いだけの振る舞いに仕様 ID を振る](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-untested-behaviors/proposal.md) | [#76](https://github.com/shuji-bonji/houki-egov-mcp/pull/76) |
+| 2026-09-28 | v0.15.2 | [「未決」のうち判断が要る 85 件を Issue に移す](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/releases/v0.15.2/20260928-undecided-to-issues/proposal.md) | [#68](https://github.com/shuji-bonji/houki-egov-mcp/pull/68) |
 | 2026-09-28 | — | 初版 | [#50](https://github.com/shuji-bonji/houki-egov-mcp/pull/50) |
 :::
 
@@ -659,4 +700,4 @@ DB を引かずに `search_law` に切り替えたとき（[SPEC-EGOV-SEARCH-FUL
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [search_fulltext のツールのページ（リファレンス）](/reference/mcp/houki-egov/search_fulltext)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/search_fulltext/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/search_fulltext/spec.md)

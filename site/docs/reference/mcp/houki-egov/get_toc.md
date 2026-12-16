@@ -8,7 +8,7 @@ description: "houki-egov-mcp の get_toc：法令の目次（編・章・節・�
 <!-- GENERATED FILE — 手で編集しない。説明と引数はサーバーの tools/list、呼び出し例は scripts/reference-examples/houki-egov/ja/get_toc.md、利用者と得られる結果・扱わないこと・処理の流れ・仕様項目の一覧は specs/current/get_toc/spec.md、使いどころは scripts/spec-pages/houki-egov/get_toc.md から。 -->
 
 ::: info
-houki-egov-mcp **v0.22.0** の `tools/list` と `specs/current/get_toc/spec.md` から自動生成しました（仕様 ID 29 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
+houki-egov-mcp **v0.22.1** の `tools/list` と `specs/current/get_toc/spec.md` から自動生成しました（仕様 ID 31 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
 :::
 
 法令の目次（編・章・節・条の構造）のみを取得する。トークン節約用。本則は `toc`、附則は改正法ごとに `suppl_provisions` へ分けて返す（現行の規定と、改正法ごとの施行日・経過措置を混ぜないため）。既定では附則は見出しと条数だけを返し、`suppl: "full"` で附則の中の条まで返す。depth で階層を浅く打ち切れる（民法・会社法のような大規模法令の概観把握向け）。打ち切ったときは truncated: true と truncated_by: "depth" を返す。truncated が true になるのは depth で刈ったときだけで、応答の大きさでは打ち切らない（get_law_range の truncated は文字数の上限の意味）。応答の toc[].path（例 "Part3/Chapter2"）は get_law_range にそのまま渡せる。前文がある法令は preamble と目次の - 前文 の行で示し（本文は get_law の article: "前文"）、附則ごとの別表・様式・付録は suppl_provisions[].appendices で返す（index は get_law の appendix に渡せる）。
@@ -115,6 +115,8 @@ houki-egov-mcp **v0.22.0** の `tools/list` と `specs/current/get_toc/spec.md` 
 - `format` を選ぶこと（応答は markdown と構造化した目次の両方を常に返す）
 - 応答の大きさや文字数で目次を打ち切ること（`truncated` は `depth` で刈ったときだけ `true`。文字数の上限で打ち切るのは `get_law_range` の `range.truncated`）
 - ルビの読みと傍点を文字列で返すこと（[SPEC-EGOV-COMMON-LAW-TEXT-001](/specs/houki-egov/common_law_text#spec-egov-common-law-text-001)。読みは `get_law` の `format: "json"` の木で見る）
+- 前文と、附則の別表・様式・付録の本文を返すこと（前文は get_law の article: "前文"、附則の別表は get_law_range の suppl_index か、get_law の suppl_index と appendix）
+- 本則の別表・別記・別図・様式・書式・付録を目次に出すこと
 
 ## 処理の流れ
 
@@ -147,9 +149,9 @@ flowchart TD
 
 ## 仕様項目の一覧
 
-このツールの仕様項目 29 件の見出しです。仕様項目は受入テストと 1 対 1 で対応していて、条件と例は[仕様書ページ](/specs/houki-egov/get_toc)で読めます。
+このツールの仕様項目 31 件の見出しです。仕様項目は受入テストと 1 対 1 で対応していて、条件と例は[仕様書ページ](/specs/houki-egov/get_toc)で読めます。
 
-::: details 仕様項目の見出し（29 件）
+::: details 仕様項目の見出し（31 件）
 | 仕様 ID | 仕様項目 |
 |---|---|
 | [001](/specs/houki-egov/get_toc#spec-egov-get-toc-001) | 本則を `toc`、附則を `suppl_provisions` に分けて返す |
@@ -181,6 +183,8 @@ flowchart TD
 | [028](/specs/houki-egov/get_toc#spec-egov-get-toc-028) | 法令名が完全一致しないときは、目次を返さず候補を付けた `LAW_NOT_FOUND` を返す |
 | [029](/specs/houki-egov/get_toc#spec-egov-get-toc-029) | 法令本文の取得で e-Gov が 404・時点の 400 を返したときは `LAW_NOT_FOUND`・`INVALID_ARGUMENT` |
 | [030](/specs/houki-egov/get_toc#spec-egov-get-toc-030) | `truncated_by` で、`truncated` の理由を返す |
+| [031](/specs/houki-egov/get_toc#spec-egov-get-toc-031) | 前文がある法令は、`preamble` と目次の 1 行でそのことを返す |
+| [032](/specs/houki-egov/get_toc#spec-egov-get-toc-032) | 附則ごとに、別表・様式・付録の一覧を `appendices` で返す |
 :::
 
 ## 関連ページ
@@ -190,4 +194,4 @@ flowchart TD
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [houki-egov-mcp のツール一覧](/reference/mcp/houki-egov/)
 - [get_toc の仕様書ページ](/specs/houki-egov/get_toc)
-- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/get_toc/spec.md)
+- [元の仕様書（GitHub、v0.22.1）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.1/specs/current/get_toc/spec.md)
