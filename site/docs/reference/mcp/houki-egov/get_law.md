@@ -8,10 +8,10 @@ description: "houki-egov-mcp の get_law：日本の法令から条文を取得�
 <!-- GENERATED FILE — 手で編集しない。説明と引数はサーバーの tools/list、呼び出し例は scripts/reference-examples/houki-egov/ja/get_law.md、利用者と得られる結果・扱わないこと・処理の流れ・仕様項目の一覧は specs/current/get_law/spec.md、使いどころは scripts/spec-pages/houki-egov/get_law.md から。 -->
 
 ::: info
-houki-egov-mcp **v0.21.2** の `tools/list` と `specs/current/get_law/spec.md` から自動生成しました（仕様 ID 43 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
+houki-egov-mcp **v0.22.0** の `tools/list` と `specs/current/get_law/spec.md` から自動生成しました（仕様 ID 43 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs` です。
 :::
 
-日本の法令から条文を取得します。略称（消法・所法・労基法 等）に対応し、条・項・号の単位で指定できます。法令名は題名の完全一致だけを使い、一致しなければ候補を付けた LAW_NOT_FOUND を返します。article の条は本則の中から探し、附則の条は suppl_index で附則を指して取ります。章・節をまとめて取るときは get_law_range を使います。
+日本の法令から条文を取得します。略称（消法・所法・労基法 等）に対応し、条・項・号の単位で指定できます。法令名は題名の完全一致だけを使い、一致しなければ候補を付けた LAW_NOT_FOUND を返します。article の条は本則の中から探し、附則の条は suppl_index で附則を指して取ります。article: "前文" で前文を、suppl_index と appendix で附則の別表・様式・付録を 1 つ取れます（本則の別表は取れません）。章・節をまとめて取るときは get_law_range を使います。
 
 ## 利用者と得られる結果
 
@@ -26,11 +26,12 @@ houki-egov-mcp **v0.21.2** の `tools/list` と `specs/current/get_law/spec.md` 
 | 引数 | 型 | 必須 | 既定値 | 説明 |
 |---|---|---|---|---|
 | `law_name` | string (minLength 1) | **必須** |  | 法令名または略称。例: "消費税法", "消法", "労基法", "民法" |
-| `article` | string | 任意 |  | 条番号。例: "30", "30の2", "第30条の2"。漢数字（"第三十条", "三十の二"）と全角数字も可（v0.7.0）。本則の条を探します。附則の条は suppl_index で附則を指してください。format="toc" の場合は省略可 |
+| `article` | string | 任意 |  | 条番号。例: "30", "30の2", "第30条の2"。漢数字（"第三十条", "三十の二"）と全角数字も可（v0.7.0）。本則の条を探します。附則の条は suppl_index で附則を指してください。"前文" を渡すと前文を返します（search_fulltext の article_num: "前文" をそのまま渡せます）。format="toc" の場合は省略可 |
 | `paragraph` | integer (≥ 1) | 任意 |  | 項番号（1 以上の整数）。省略時は条文全体 |
 | `item` | number \| string | 任意 |  | 号番号。数値（8）か文字列（"8"・"8の2"・"第8号の2"・"八の二"）。枝番号の号（第8号の2）は文字列で指定する。漢数字と全角数字も可（v0.7.0）。項が複数ある条では paragraph も指定する（項が 1 つの条では省略可）。省略時は項全体 |
 | `format` | `"markdown"` \| `"json"` \| `"toc"` | 任意 | `"markdown"` | 出力形式。"markdown"=条文全文（デフォルト）, "toc"=目次のみ（トークン節約）, "json"=構造化 |
 | `suppl_index` | integer (≥ 1) | 任意 |  | 附則の番号（1 以上の整数）。get_toc の suppl_provisions[].index、get_law_range の suppl_index と同じ番号です。渡すと article をその附則の中で探します。省くと本則の中だけを探します |
+| `appendix` | integer (≥ 1) | 任意 |  | 附則の別表・様式・付録の番号（1 以上の整数）。suppl_index と一緒に渡し、article・paragraph・item とは一緒に渡せません。get_toc の suppl_provisions[].appendices[].index と同じ番号で、search_fulltext の「附則(3) 別表(2)」なら suppl_index: 3、appendix: 2 です。本則の別表は取れません |
 | `at` | string | 任意 |  | 時点指定。YYYY-MM-DD 形式。例: "2024-04-01" でその時点の条文を取得（e-Gov v2 対応） |
 
 ::: tip 引数名は `law_name` です
@@ -356,4 +357,4 @@ flowchart TD
 - [houki-egov-mcp の解説](/mcp/houki-egov)
 - [houki-egov-mcp のツール一覧](/reference/mcp/houki-egov/)
 - [get_law の仕様書ページ](/specs/houki-egov/get_law)
-- [元の仕様書（GitHub、v0.21.2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/current/get_law/spec.md)
+- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/get_law/spec.md)

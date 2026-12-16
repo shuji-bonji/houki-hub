@@ -8,7 +8,7 @@ description: "houki-egov-mcp の common_law_text（e-Gov 法令 API から取っ
 <!-- GENERATED FILE — 手で編集しない。本文は houki-egov-mcp の specs/current/common_law_text/spec.md の写し。 -->
 
 ::: info
-houki-egov-mcp **v0.21.2** の `specs/current/common_law_text/spec.md` から自動生成しました（仕様 ID 2 件・2026-12-14）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
+houki-egov-mcp **v0.22.0** の `specs/current/common_law_text/spec.md` から自動生成しました（仕様 ID 2 件・2026-12-17）。手で編集しないでください。再生成は `node scripts/generate-reference.mjs specs` です。
 :::
 
 e-Gov 法令 API から取った条文を文字列にするときの字の扱い
@@ -98,8 +98,8 @@ v0.21.1 までは、`Rt` の中身をすべて字のすぐ後ろに入れてい�
 ::: details 承認の履歴（2 件）
 | 承認日 | 版 | 変更 | 仕様 PR |
 |---|---|---|---|
-| 2026-12-14 | v0.21.2 | [`common_law_text` の 001 に、添付の置き場所と、参照の読み取りで直った範囲を書く（egov #127 の続き）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.21.2/20261214-law-text-attachments/proposal.md) | [#130](https://github.com/shuji-bonji/houki-egov-mcp/pull/130) |
-| 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）（この機能を新設）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
+| 2026-12-14 | v0.21.2 | [`common_law_text` の 001 に、添付の置き場所と、参照の読み取りで直った範囲を書く（egov #127 の続き）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.21.2/20261214-law-text-attachments/proposal.md) | [#130](https://github.com/shuji-bonji/houki-egov-mcp/pull/130) |
+| 2026-12-14 | v0.21.2 | [e-Gov 法令 API から取った条文で、読みと傍点のルビを返さない（egov #127）（この機能を新設）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/releases/v0.21.2/20261214-api-text-ruby/proposal.md) | [#128](https://github.com/shuji-bonji/houki-egov-mcp/pull/128) |
 :::
 
 ## 関連ページ
@@ -108,4 +108,4 @@ v0.21.1 までは、`Rt` の中身をすべて字のすぐ後ろに入れてい�
 
 - [houki-egov-mcp の仕様の一覧](/specs/houki-egov/)
 - [houki-egov-mcp の解説](/mcp/houki-egov)
-- [元の仕様書（GitHub、v0.21.2）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.21.2/specs/current/common_law_text/spec.md)
+- [元の仕様書（GitHub、v0.22.0）](https://github.com/shuji-bonji/houki-egov-mcp/blob/v0.22.0/specs/current/common_law_text/spec.md)
